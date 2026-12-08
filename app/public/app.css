@@ -102,3 +102,5 @@
 .icResult section p { margin: 4px 0 0; font-size: .9rem; line-height: 1.6; }
 .icSrc { font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
 .icSrc ol { margin: 4px 0 0; padding-left: 20px; }
+#idcheck .icList { flex-direction: column; align-items: stretch; }
+#idcheck .icList button { text-align: left; }
