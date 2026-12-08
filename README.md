@@ -136,6 +136,12 @@ npm run deploy
 1. **定期更新**：把兵役局爬蟲改寫成 Cron Worker，每天抓「最新消息」並寫入 D1，取代打包的靜態 kb.json。
 2. **內政部役政署資料**：該站擋程式抓取，請改用政府開放資料平台（data.gov.tw）上的資料集，或向役政署申請授權；不要用偽裝瀏覽器的方式繞過。
 
+## 定期更新
+
+每週一 03:00（臺灣時間）GitHub Actions 會執行 `.github/workflows/update-kb.yml`：用 `app/scripts/crawl.mjs` 重新抓取兵役局、僑委會、移民署、全國法規資料庫的頁面，官方資料有變動才提交到 repo 並重新部署。抓取失敗或內容異常變短的頁面會保留舊內容；全部抓不到時排程會標示失敗並寄信通知。也可以在 Actions 頁面手動執行。
+
+需要的 GitHub Secrets：`CLOUDFLARE_API_TOKEN`（Cloudflare「Edit Cloudflare Workers」範本建立）、`CLOUDFLARE_ACCOUNT_ID`。
+
 ## 作者與著作權
 
 本專案由 **盧信廷（Lu Bob，GitHub [@luboblu](https://github.com/luboblu)）** 設計與開發。
