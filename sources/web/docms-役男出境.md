@@ -11,6 +11,7 @@ crawled: 2026-12-08
 來源：https://docms.gov.taipei/News_Content.aspx?n=1C6B2DCC8DB18C1B&sms=2D82AC50B0A6536F&s=8C260DA4C6514215
 
 點選圖示可下載「役男出境簡介」電子檔
+(https://drive.google.com/file/d/1hsUh4DZq46WByrkasHQwZmmwtU1HVyZP/view)
 
 附件：
 - [役男出境簡介手冊-1](https://www-ws.gov.taipei/Download.ashx?u=LzAwMS9VcGxvYWQvMzY1L3JlbGZpbGUvNDc0NTYvODE1MjU0Ny82YTk0YzYyYy00NTYxLTQ2NDctODI0Yy02YjEyODc3YmM5MGIucGRm&n=5b2555S35Ye65aKD57Ch5LuL5omL5YaKLTEucGRm&icon=..pdf)

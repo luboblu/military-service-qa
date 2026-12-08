@@ -10,7 +10,7 @@ crawled: 2026-12-08
 
 來源：https://docms.gov.taipei/News_Content.aspx?n=44652A85BD8EF0E2&sms=06E3CA030B42FB64&s=C1E26309549B76C3
 
-115年分階段接受常備兵役軍事訓練開放線上申請，83至93年次就讀國內外專科以上學生，自115年10月15日(星期四)上午10時起至11月15日(星期日)下午5時止，於期限內自行登入內政部役政司網站（https://dca.moi.gov.tw/）首頁/主題單元/ 「申請分階段接受常備兵役軍事訓練系統」進行申請。
+115年分階段接受常備兵役軍事訓練開放線上申請，83至93年次就讀國內外專科以上學生，自115年10月15日(星期四)上午10時起至11月15日(星期日)下午5時止，於期限內自行登入內政部役政司網站（https://dca.moi.gov.tw/）首頁/主題單元/ 「申請分階段接受常備兵役軍事訓練系統 (https://dca.moi.gov.tw/stage/hp2/hp1.aspx)」進行申請。
 
 附件：
 - [內政部公告](https://www-ws.gov.taipei/Download.ashx?u=LzAwMS9VcGxvYWQvMzY1L3JlbGZpbGUvNDc0NjgvODI1MjEwNy8wMWEwMTBjNi03OTQ2LTRkYWUtOGRkOS1jYTZlNDQyYzQxYTUucGRm&n=5YWn5pS%2f6YOo5YWs5ZGKLnBkZg%3d%3d&icon=..pdf)
@@ -34,7 +34,7 @@ crawled: 2026-12-08
 (二)限制條件:
 1、已列入梯次徵集對象者。
 2、具相同等級學歷（含休、退學）曾核准延緩入營者，不得申請延緩入營。但於就讀相同等級學歷期間，因就學、延畢或暑修等原因，曾申請延緩入營者，不在此限。
-三、申請作業方式:統一採取網路申請方式辦理，於受理期間，至內政部役政司全球資訊網內政部役政司網站）主題單元「役男入營時程申請系統」完成網路申請作業並取得申請序號。
+三、申請作業方式:統一採取網路申請方式辦理，於受理期間，至內政部役政司全球資訊網內政部役政司網站 (https://www.ris.gov.tw/military-priorityEnlist/app/early/login)）主題單元「役男入營時程申請系統」完成網路申請作業並取得申請序號。
 四、受理期間:
 (一)優先入營:
 1、申請期間：114年5月9日起至114年6月9日止。
