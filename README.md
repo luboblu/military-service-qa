@@ -2,6 +2,11 @@
 
 役男出境、出境就學、體檢、入營等兵役流程的 RAG 問答網站，並提供 MCP 端點給 Claude 等 AI 客戶端查詢。
 
+**Demo：** https://military-service-qa.military-service-qa.workers.dev
+（管理頁：https://military-service-qa.military-service-qa.workers.dev/admin ，需管理密碼）
+
+> Demo 版本，回答由 AI 產生，僅供參考；觀念卡與導覽內容尚待兵役課審核。
+
 ## 架構
 
 ```
@@ -130,3 +135,13 @@ npm run deploy
 
 1. **定期更新**：把兵役局爬蟲改寫成 Cron Worker，每天抓「最新消息」並寫入 D1，取代打包的靜態 kb.json。
 2. **內政部役政署資料**：該站擋程式抓取，請改用政府開放資料平台（data.gov.tw）上的資料集，或向役政署申請授權；不要用偽裝瀏覽器的方式繞過。
+
+## 作者與著作權
+
+本專案由 **盧信廷（Lu Bob，GitHub [@luboblu](https://github.com/luboblu)）** 設計與開發。
+
+© 2026 盧信廷 Lu Bob. All rights reserved.
+
+本專案之程式碼、系統設計、文件，以及知識庫的整理、編排與觀念卡、申辦導覽等內容，著作權及其他智慧財產權均屬作者所有，受中華民國著作權法及相關法律保護。未經作者書面同意，不得重製、改作、散布、公開傳輸或作商業使用。詳見 [LICENSE](LICENSE)。
+
+引用之官方資料（臺北市政府兵役局、內政部、內政部移民署、僑務委員會、全國法規資料庫等）之權利屬原機關所有，依各機關規定使用；法令條文依著作權法第 9 條不屬著作權保護標的。
