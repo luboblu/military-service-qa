@@ -101,6 +101,8 @@ const LANG_ATTR = { zh: "zh-Hant-TW", en: "en", vi: "vi" };
 let lang = localStorage.getItem("lang") || (navigator.language || "").slice(0, 2);
 if (!I18N[lang]) lang = "zh";
 const t = (k) => I18N[lang][k] ?? I18N.zh[k];
+// 身分自我檢查 (idcheck.js) brings its own strings.
+if (typeof IDCHECK !== "undefined") for (const l of Object.keys(I18N)) Object.assign(I18N[l], IDCHECK.i18n[l] || {});
 
 const log = document.getElementById("log");
 const form = document.getElementById("f");
@@ -169,6 +171,7 @@ function applyLang(next) {
     chips.appendChild(b);
   }
   renderContext(); renderMenus();
+  if (typeof IDCHECK !== "undefined") IDCHECK.rerender?.();
 }
 document.querySelectorAll(".langs button").forEach((b) => (b.onclick = () => applyLang(b.dataset.lang)));
 // Header buttons (created before the first applyLang so their labels follow the language).
@@ -181,6 +184,7 @@ sumBtn.onclick = () => openSummary();
 const adminBtn = document.createElement("a");
 adminBtn.href = "/admin"; adminBtn.className = "adminlink"; adminBtn.dataset.t = "admin";
 document.querySelector(".langs").append(reset, sumBtn, adminBtn);
+if (typeof IDCHECK !== "undefined") IDCHECK.init();
 applyLang(lang);
 fetch("/api/content").then((r) => r.json()).then((m) => { menu = m; renderContext(); renderMenus(); }).catch(() => {});
 

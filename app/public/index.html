@@ -25,6 +25,7 @@
         <summary><span data-t="ctxTitle">你的情況（選填）</span> <span class="ctxNow" id="ctxNow"></span></summary>
         <p class="hint" data-t="ctxHint">選了之後，回答會依你的情況說明。只用選項，不需要任何個人資料；只存在這個分頁。</p>
         <div class="ctxGrid" id="ctxGrid"></div>
+        <button type="button" class="linkbtn" id="idcheckOpen" data-t="icOpen">不確定自己是哪一種身分？做個 1 分鐘自我檢查</button>
       </details>
       <p data-t="hello">你好！可以問我兵役相關流程，例如：</p>
       <div class="chips" id="chips"></div>
@@ -53,6 +54,12 @@
     <button type="button" id="sumClose" data-t="sumClose">關閉</button>
   </div>
 </dialog>
+<dialog id="idcheck" aria-labelledby="icTitle">
+  <h2 id="icTitle" data-t="icTitle">身分自我檢查</h2>
+  <p class="hint" data-t="icHint"></p>
+  <div id="icBody"></div>
+</dialog>
+<script src="/idcheck.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

@@ -86,3 +86,19 @@
 
 .tomenu { flex: none; align-self: center; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .8rem; cursor: pointer; }
 .tomenu[hidden] { display: none; }
+
+/* 身分自我檢查 */
+.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; font-size: .85rem; padding: 6px 0 0; cursor: pointer; text-decoration: underline; text-align: left; }
+#idcheck { max-width: 620px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 18px 20px; }
+#idcheck::backdrop { background: rgba(0, 0, 0, .35); }
+#idcheck h2 { margin: 0 0 4px; font-size: 1.1rem; }
+#idcheck h3 { margin: 6px 0; font-size: 1rem; }
+#idcheck .icQ { font-size: 1rem; line-height: 1.6; margin: 4px 0 14px; }
+#idcheck button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 6px 16px; font: inherit; font-size: .9rem; cursor: pointer; }
+#idcheck button.primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#idcheck button.ghost { border-style: dashed; }
+#idcheck button:disabled { opacity: .6; cursor: default; }
+.icResult section { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 6px; }
+.icResult section p { margin: 4px 0 0; font-size: .9rem; line-height: 1.6; }
+.icSrc { font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
+.icSrc ol { margin: 4px 0 0; padding-left: 20px; }
