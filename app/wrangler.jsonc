@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "military-service-qa",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "public", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/mcp"] },
+  // 主要：OpenAI（金鑰用 `npx wrangler secret put OPENAI_API_KEY` 設定）；OpenAI 失敗或沒設金鑰時改用 Workers AI。
+  "ai": { "binding": "AI" },
+  // 向量快取：知識庫每次重建時自動重新計算（OpenAI text-embedding-3-small）
+  // 每個 IP 每分鐘最多 15 次（同北大 AIA）：每個 IP 一個 Durable Object 精確計數
+  "durable_objects": { "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateLimiter"] }],
+  // 錯誤回報（FR-12）；schema 在 migrations/，用 `npx wrangler d1 migrations apply military-qa-feedback --remote` 套用
+  "d1_databases": [{ "binding": "DB", "database_name": "military-qa-feedback", "database_id": "a0927094-52ef-4606-b6b3-dde7c2c74d04" }],
+  // 每天 03:00（UTC 19:00）刪除處理完成滿 1 年的回報（DR-03）
+  "triggers": { "crons": ["0 19 * * *"] },
+  "kv_namespaces": [{ "binding": "EMB", "id": "c18bef468f584e10898f48598cbaf779" }],
+  "vars": {
+    "OPENAI_MODEL": "gpt-5-mini",
+    "OPENAI_FAST_MODEL": "gpt-4o-mini",
+    "LLM_MODEL": "@cf/zai-org/glm-4.7-flash",
+    "LLM_FALLBACK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  },
+  "observability": { "enabled": true }
+}

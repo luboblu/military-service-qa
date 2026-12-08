@@ -1,0 +1,17 @@
+{
+  "name": "military-service-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:kb": "node scripts/build-kb.mjs",
+    "dev": "npm run build:kb && wrangler dev",
+    "deploy": "npm run build:kb && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.50.0"
+  }
+}

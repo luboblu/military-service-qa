@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>管理｜兵役問答小幫手</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<div class="wrap admin">
+  <header>
+    <h1>兵役問答小幫手｜管理</h1>
+    <p>錯誤回報：民眾對 AI 回答送出的回報，處理完成（已處理／不處理）的保存 1 年後自動刪除。問題統計：只記類別、處理方式與語言，不含問題內容與個資。</p>
+  </header>
+  <form id="login">
+    <label for="token">管理密碼</label>
+    <input id="token" type="password" autocomplete="current-password" required>
+    <button type="submit">登入</button>
+    <span id="loginMsg"></span>
+  </form>
+  <section id="panel" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabReports" aria-selected="true">錯誤回報</button>
+      <button type="button" role="tab" id="tabStats" aria-selected="false">問題統計</button>
+      <button type="button" id="logout">登出</button>
+    </div>
+    <div id="reportsView">
+    <div class="filters">
+      <label>狀態 <select id="fStatus"><option value="">全部</option><option value="new" selected>新回報</option><option value="in_progress">處理中</option><option value="resolved">已處理</option><option value="dismissed">不處理</option></select></label>
+      <label>評價 <select id="fRating"><option value="">全部</option><option value="down" selected>👎 有問題</option><option value="up">👍 有幫助</option></select></label>
+      <button type="button" id="reload">重新整理</button>
+      <span id="stats"></span>
+    </div>
+    <div id="list"></div>
+    </div>
+    <div id="statsView" hidden>
+      <div class="filters"><label>期間 <select id="fDays"><option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option></select></label></div>
+      <div id="statsBody"></div>
+    </div>
+  </section>
+</div>
+<script src="/admin.js" defer></script>
+</body>
+</html>

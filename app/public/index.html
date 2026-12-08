@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>兵役問答小幫手</title>
+<meta name="description" content="役男出境、出境就學、體檢、入營等兵役流程問答">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="vi">Tiếng Việt</button>
+    </div>
+    <h1 data-t="title">兵役問答小幫手</h1>
+    <p data-t="subtitle">役男出境、出境就學、緩徵、體檢、抽籤、入營常見問題</p>
+    <div class="notice" data-t="notice">回答整理自臺北市政府兵役局網站、役男出境手冊與區公所兵役課說明，僅供參考；個案請以戶籍地區公所兵役課的答覆為準。請勿輸入身分證字號、護照號碼等個人資料。</div>
+  </header>
+  <main id="log" aria-live="polite">
+    <div class="msg bot intro">
+      <details class="ctx" id="ctxBox" open>
+        <summary><span data-t="ctxTitle">你的情況（選填）</span> <span class="ctxNow" id="ctxNow"></span></summary>
+        <p class="hint" data-t="ctxHint">選了之後，回答會依你的情況說明。只用選項，不需要任何個人資料；只存在這個分頁。</p>
+        <div class="ctxGrid" id="ctxGrid"></div>
+      </details>
+      <p data-t="hello">你好！可以問我兵役相關流程，例如：</p>
+      <div class="chips" id="chips"></div>
+      <div class="menus">
+        <details class="menu"><summary data-t="conceptsTitle">常見誤解澄清</summary><div class="chips" id="concepts"></div></details>
+        <details class="menu"><summary data-t="guidesTitle">申辦路徑導覽</summary><div class="chips" id="guides"></div></details>
+      </div>
+    </div>
+  </main>
+  <form id="f">
+    <button type="button" id="toMenu" class="tomenu" data-t="toMenu" hidden>選單</button>
+    <label for="q" class="visually-hidden">輸入問題</label>
+    <textarea id="q" rows="1" maxlength="500" placeholder="輸入你的問題…（Enter 送出，Shift+Enter 換行）"></textarea>
+    <button type="submit" id="send" data-t="send">送出</button>
+  </form>
+  <footer data-t="footer">資料來源：臺北市政府兵役局、信義區公所兵役課、內政部移民署手冊。本服務非政府官方網站。</footer>
+</div>
+<dialog id="summary" aria-labelledby="sumTitle">
+  <h2 id="sumTitle" data-t="sumTitle">本次問答摘要</h2>
+  <p class="hint" data-t="sumHint">摘要只在你的瀏覽器產生，伺服器不保存。關閉分頁或按「開新對話」後就會清除。</p>
+  <pre id="sumText"></pre>
+  <div class="sumActions">
+    <button type="button" id="sumCopy" data-t="sumCopy">複製</button>
+    <button type="button" id="sumDownload" data-t="sumDownload">下載</button>
+    <button type="button" id="sumPrint" data-t="sumPrint">列印</button>
+    <button type="button" id="sumClose" data-t="sumClose">關閉</button>
+  </div>
+</dialog>
+<script src="/app.js" defer></script>
+</body>
+</html>

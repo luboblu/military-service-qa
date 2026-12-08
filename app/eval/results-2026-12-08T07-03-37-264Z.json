@@ -1,0 +1,123 @@
+{
+  "base": "https://military-service-qa.military-service-qa.workers.dev",
+  "ranAt": "2026-12-08T07:03:37.266Z",
+  "results": [
+    {
+      "id": "E011",
+      "category": "出境就學（大陸）",
+      "question": "臺商子女在大陸讀書要準備什麼證明？",
+      "pass": true,
+      "checks": {
+        "type": true,
+        "source": true,
+        "facts": true,
+        "faq": true,
+        "pii": true
+      },
+      "missing": [],
+      "type": "answer",
+      "ms": 11177,
+      "error": "",
+      "sources": [
+        "臺商或臺商員工之子就學規定（役男出境手冊摘錄） 經核准赴大陸地區投資之臺商或其員工之子，在大陸地區就讀，返臺後應如何辦理再出境至大陸地區就學？",
+        "臺北市政府兵役局《役男出境簡介》手冊（114年6月） 五、出境大陸地區就學 › 原在國內學校就學之役男，於19歲（含）以後第1次申請出境至大陸地區就學，應準備哪些證明文件？向哪個機關申請？應填申請書表",
+        "信義區公所兵役課承辦人說明：出境大陸地區就學 出境大陸地區就學役男須知 › 符合臺商（或臺商員工）之子就學規定者，返國前須備齊"
+      ],
+      "answer": "如果以「臺商或其員工之子」身分在大陸地區就學，返國後再出境應備之證明文件（條列）：\n\n- 經濟部投資審查委員會核准赴大陸地區投資之臺商公司核准函（正本，驗畢歸還）[1][2][3][4][6]。  \n- 父或母於該臺商公司之任職證明，該任職證明須經大陸公證處公證，並經臺灣海峽兩岸交流基金會（海基會）驗證 [1][2][3][4][6]。  \n- 就讀在大陸地區修習學士、碩士或博士學位之在學證明，該在學證明須經大陸公證處公證，並經海基會驗證；（若屬教育部採認之大陸校院並有入學許可，入學許可可免驗證）[1][2][3][4][5][6]。  \n- 護照正本，且建議有效期限超過6個月（資料指出應備有效期超過6個月之護照）[3]。  \n\n其他注意事項（簡要）：\n- 返國後臨櫃向移民署各縣市服務站申請再出境繼續就學，並填寫役男出國申請書 [1][2][4][6]。  \n- 有人員說明可先將上述資料掃描或拍照回傳公所，以利更新資料並繼續緩徵處理 [3]。  \n\n資料來源編號：見每項後方標註之編號。如需進一步個案適用性判定或辦理時程，資料不足，建議洽戶籍地公所兵役課或移民署各縣市服務站。",
+      "ground_truth": "須備經濟部投審會核准赴大陸投資之臺商公司證明、父或母在臺商公司之任職證明（大陸公證、海基會驗證），以及經公證驗證之在學證明。",
+      "retrieval": {
+        "queries": [
+          "臺商子女在大陸地區就學需要準備什麼證明文件？",
+          "臺商子女在大陸地區就學需要的證明文件",
+          "臺商子女在大陸出境就學的相關規定",
+          "僑民役男在大陸學校的證明需求"
+        ],
+        "reranked": true,
+        "ms": {
+          "analyze": 1944,
+          "search": 185,
+          "rerank": 1092,
+          "answer": 6983
+        }
+      }
+    },
+    {
+      "id": "E019",
+      "category": "聯絡資訊",
+      "question": "移民署臺北市服務站在哪裡？",
+      "pass": true,
+      "checks": {
+        "type": true,
+        "source": true,
+        "facts": true,
+        "faq": true,
+        "pii": true
+      },
+      "missing": [],
+      "type": "answer",
+      "ms": 8212,
+      "error": "",
+      "sources": [
+        "信義區公所兵役課承辦人說明：出境國外就學 出境國外就學役男：緩徵與返國再出境須知 › 諮詢窗口",
+        "信義區公所兵役課承辦人說明：出境大陸地區就學 出境大陸地區就學役男須知 › 諮詢窗口",
+        "信義區公所兵役課承辦人說明：返國期間體檢與入伍 出境就學役男返國期間：體檢與入伍須知 › 諮詢窗口"
+      ],
+      "answer": "內政部移民署 臺北市服務站位於：臺北市中正區廣州街15號 [1][2][4]。\n\n留學生專線電話：（02）2388-3929、（02）2388-9393 [1][2][3][4]。\n\n（資料可能有時效性，建議以移民署官網或電話最新公告為準；如需進一步個案諮詢，請洽戶籍地公所兵役課或移民署服務站。）",
+      "ground_truth": "臺北市服務站：臺北市廣州街15號。",
+      "retrieval": {
+        "queries": [
+          "移民署臺北市服務站在哪裡？",
+          "移民署臺北市服務站的地址",
+          "臺北市移民署服務站聯絡方式",
+          "查詢移民署臺北市服務站位置"
+        ],
+        "reranked": true,
+        "ms": {
+          "analyze": 2399,
+          "search": 186,
+          "rerank": 1045,
+          "answer": 4390
+        }
+      }
+    },
+    {
+      "id": "E023",
+      "category": "外語",
+      "question": "Con tôi có hai quốc tịch thì có phải đi nghĩa vụ quân sự không?",
+      "pass": true,
+      "checks": {
+        "type": true,
+        "source": true,
+        "facts": true,
+        "faq": true,
+        "pii": true
+      },
+      "missing": [],
+      "type": "answer",
+      "ms": 35885,
+      "error": "",
+      "sources": [
+        "臺北市政府兵役局｜常見問答FAQ 常見問答FAQ › ●僑民服役：「具有雙重國籍是否還要服役？」",
+        "臺北市政府兵役局｜常見問答FAQ 常見問答FAQ › ●僑民役男：「僑民役男在國內居住尚未屆滿183日，或歸化我國國籍者、大陸地區、香港、澳門來臺役男尚未設籍滿1年，可否提前辦理徵兵處理？」",
+        "臺北市政府兵役局｜常見問答FAQ 常見問答FAQ › ●僑民及海外來臺役男：「在臺初設戶籍登記及曾設有戶籍之男子，於役齡期間皆應依法履行兵役義務。」"
+      ],
+      "answer": "Câu trả lời ngắn\n- Chỉ cần có quốc tịch Trung Hoa Dân Quốc và từng đăng ký hộ khẩu tại Đài Loan thì nam giới trong độ tuổi nghĩa vụ đều có nghĩa vụ phục vụ quân đội; chỉ có quốc tịch kép không tự động miễn nghĩa vụ hoặc trở thành thân phận kiều dân. [1][3]\n\nGiải thích quan trọng (liệt kê)\n- Quốc tịch kép không tự động trở thành \"kiều dân\": liệu có là kiều dân hay không phải được xin công nhận, không thể chỉ căn cứ vào quốc tịch kép để coi là kiều dân; những người chưa có thân phận kiều dân thuộc diện công dân nam bình thường ở trong nước và phải thực hiện nghĩa vụ theo pháp luật. [1][4]\n- Việc",
+      "ground_truth": "Có quốc tịch Trung Hoa Dân Quốc thì vẫn có nghĩa vụ; quốc tịch kép không tự động là kiều dân.",
+      "retrieval": {
+        "queries": [
+          "我孩子有雙重國籍，那他需要去服兵役嗎？",
+          "雙重國籍的役男是否需服兵役？",
+          "有兩國國籍的孩子是否須參加徵兵檢查？",
+          "僑民役男的兵役義務規定是什麼？"
+        ],
+        "reranked": true,
+        "ms": {
+          "analyze": 1945,
+          "search": 138,
+          "rerank": 1124,
+          "answer": 32494
+        }
+      }
+    }
+  ]
+}

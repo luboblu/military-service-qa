@@ -1,0 +1,132 @@
+# 兵役問答小幫手（Cloudflare 免費方案）
+
+役男出境、出境就學、體檢、入營等兵役流程的 RAG 問答網站，並提供 MCP 端點給 Claude 等 AI 客戶端查詢。
+
+## 架構
+
+```
+Cloudflare Worker（military-service-qa）
+ ├─ /            聊天網頁（Static Assets）
+ ├─ /api/chat    檢索 → Workers AI 生成回答（附出處）；AI 失敗時退回列出原文段落
+ ├─ /api/search  直接搜尋知識庫
+ └─ /mcp         MCP Streamable HTTP（無狀態、唯讀），4 個工具：
+                 search_military_service / get_document / list_sources / get_contacts
+```
+
+- 檢索：混合搜尋。BM25（中文字元 bigram + 口語同義詞展開，當兵→入營、出國→出境…）抓精確用詞，
+  OpenAI `text-embedding-3-small`（512 維）抓語意，兩者用 reciprocal rank fusion 合併。
+  段落向量在知識庫重建後的第一次查詢時計算，存進 KV（`EMB`），之後直接讀取；沒有 OpenAI 金鑰時只用 BM25。
+  網頁、`/api/search` 與 MCP 的 `search_military_service`、`get_contacts` 都用同一套混合搜尋。
+- 聊天（`/api/chat`）另外有三道工序（參考北大 AIA，程式在 `src/retrieve.ts`）：
+  1. **查詢改寫 + HyDE**：一次 LLM 呼叫把問題（任何語言、口語）改寫成 2–3 句繁中公文用語，並寫一段假設答案；
+  2. **混合搜尋**：每句改寫各跑 BM25 與 embedding，假設答案也跑 embedding，全部用 RRF 合併取前 15 段；
+  3. **LLM 重新排序**：從 15 段挑出最能回答問題的 6 段（特別區分第一次出境／再出境、國外／大陸、短期出境／出境就學）。
+  輔助步驟用 `OPENAI_FAST_MODEL`（預設 `gpt-4o-mini`，約 3–5 秒），回答用 `OPENAI_MODEL`。任一步失敗就略過，退回較簡單的做法。
+  回應裡的 `retrieval` 欄位列出改寫後的查詢、是否有重新排序、各步驟耗時，方便除錯。
+- 知識庫：`sources/` 經 `npm run build:kb` 切成段落，打包進 Worker（`src/kb.json`）。
+- LLM：主要用 OpenAI（`OPENAI_MODEL`，預設 `gpt-5-mini`；金鑰存在 Cloudflare secret `OPENAI_API_KEY`）。
+  外語問題先用中文回答，再另外翻譯成提問的語言（同時回傳中文原文）；直接要求外語作答時，模型容易被中文資料拉回中文。
+  OpenAI 失敗或沒設金鑰時，改用 Workers AI `@cf/zai-org/glm-4.7-flash`，再不行用 `llama-3.3-70b`；全部失敗時列出原文段落並提供轉介窗口。
+- 多語言：用什麼語言問就用什麼語言答（英文、越南文等）。外語問題會先由 LLM 轉成中文關鍵字再檢索，
+  回答附中文機關／文件名稱，並註明「譯文由 AI 產生，以中文官方資料為準」（對應系統分析 FR-10、AC-10）。
+  網頁介面提供中文／English／Tiếng Việt 切換，每則回答標示「由 AI 產生」及模型名稱（FR-16）。
+
+## 對話流程與防護（照北大 AIA 的做法移植）
+
+每個問題依序經過：
+
+1. **個資遮蔽**（`src/guard.ts`，FR-11／NFR-02）：身分證、居留證、護照、手機、Email、長串數字先遮蔽再送出，並在回答前提醒使用者。
+2. **規則式防護**：明顯的 prompt injection（「忽略之前的指示」）與明顯無關主題（天氣、美食、股票、寫程式、政治）直接婉拒，不呼叫 AI。
+3. **SYSTEM FAQ**（`src/system_content.json`）：問系統本身（能問什麼、資料來源、正確性、隱私、語言、找真人、更新、你是誰）回固定的審核過答案，不由 AI 生成。
+4. **前置分析器**（`analyze()`，一次 gpt-4o-mini 呼叫，等同 AIA 的 resolver＋scope guardrail＋injection 檢查＋查詢改寫/HyDE 合併分類器）：
+   追問改寫成完整問題（「那大陸呢？」）、判斷意圖（兵役／SYSTEM／寒暄／範圍外）、偵測 injection、產生搜尋句與假設答案。
+5. **檢索**：混合搜尋 + LLM 重新排序（見上）。
+6. **證據門檻**（AIA `check_evidence_sufficiency`）：檢索段落與問題關鍵詞交集不足時不讓 AI 回答，改提供轉介窗口。
+7. **回答**：串流輸出（`POST /api/chat/stream`，SSE：`meta` → `delta`… → `done`）；外語先中文作答再串流翻譯。
+   `POST /api/chat` 保留一次回傳完整 JSON 的版本，方便測試與串接。
+
+其他：
+
+- **限流**：`/api/chat*` 與 `/mcp` 每個 IP 每 60 秒最多 15 次（同 AIA），用每個 IP 一個 Durable Object 精確計數，超過回 429 與 `retry-after`。
+- **安全標頭**：`public/_headers` 設定嚴格 CSP（不允許 inline script/style，所以前端拆成 `app.js`、`app.css`）、HSTS、`X-Frame-Options: DENY` 等。
+- 回應的 `type` 欄位：`answer`／`system`／`refusal`／`referral`／`degraded`；`pii` 列出被遮蔽的個資類型。
+
+## 對話接續與隱私
+
+伺服器不保存對話（DEC-15）。對話紀錄只存在使用者瀏覽器分頁的 sessionStorage（DEC-18），每次提問時把最近 6 則一起送出，
+所以追問（例如系統問「你是一般役男還是僑民役男？」，使用者回「我是役男」）會由前置分析器結合前文改寫成完整問題。
+重新整理頁面仍保留；關閉分頁或按「開新對話」即清除。
+
+## 情境、觀念澄清、申辦導覽、問答摘要
+
+- **FR-01／AC-01 情境分類**：頁面上方「你的情況（選填）」用下拉選單選身分（一般役男／出境就學國外／大陸地區／僑民役男／家屬）、
+  所在地（國內／國外）、辦理階段。只有選項、不收文字與個資；存在分頁的 sessionStorage，隨問題送出。伺服器只接受白名單選項
+  （`src/content.ts`），把它交給前置分析器（補足問題沒講的條件）與回答模型。沒選且答案因情境而異時，回答會分情況列出並請使用者選擇。
+- **FR-03／AC-03 基礎觀念澄清**：`sources/concepts.json` 7 張卡（除戶與國籍 3、雙重國籍與僑民資格 3、僑民資格申請方式 1），
+  每張有「常見誤解／正確觀念／應洽機關／官方出處」。從「常見誤解澄清」選單點選時直接顯示固定內容（外語只做翻譯）；
+  自由提問時卡片也會被搜尋到，回答模型會用三段格式回答。
+- **FR-04／AC-04 申辦路徑導覽**：`sources/guides.json`，第 1 階段做僑民役男 2 條路徑：役齡返國後申請出境（4 步驟）、
+  兵籍調查與僑民身分列管。每步列辦理地點、時間、應備文件、說明，附官方入口與出處。
+- **FR-17／AC-41 問答摘要**：頁首「問答摘要」在瀏覽器把本次問答（含情境、來源、免責說明）整理成文字，可複製、下載 .txt、列印；
+  伺服器不參與、不保存。
+- 卡片與導覽目前標記 `reviewed: false`，上線前要請兵役課逐條確認（尤其是僑民役男兵籍調查的其他應備資料）。
+- `GET /api/content` 回傳選單（情境選項、卡片與導覽標題）。
+
+## 錯誤回報（FR-12、DR-03、AC-12）
+
+- 每則回答下方有 👍／👎。👎 可勾選原因（資訊錯誤、過時、答非所問、太籠統、出處有誤、翻譯有誤、其他）並補充說明。
+- 只保存使用者主動送出的那一題問題與回答（個資先遮蔽），存在 D1 `military-qa-feedback`。
+- 兵役課同仁在 `/admin` 用管理密碼登入，可篩選、標記「處理中／已處理／不處理」並寫處理說明。
+- 已處理或不處理滿 1 年的回報，每天凌晨 3 點（臺灣時間）由排程自動刪除。
+- 管理密碼設定（只存在 Cloudflare，自己執行）：`npx wrangler secret put ADMIN_TOKEN`（至少 8 個字元）。
+
+## 評估（`eval/`）
+
+- `eval/questions.json`：41 題（含觀念澄清、僑民導覽、情境、選單各類），格式參考 AIA 的 `test_questions`（`question`、`category`、`ground_truth`），
+  另加 `expected_type`、`expected_source`、`must_include`、`expected_faq`、`history`（追問）、`context`（情境）、`concept`／`guide`（選單）。
+- 執行：`node scripts/eval.mjs`（預設測正式網址；可傳本機網址；`--only E001,E004` 只跑部分）。
+  會控制在每分鐘 15 次以內，輸出通過率、來源命中率、關鍵事實命中率、延遲中位數與 P90，詳細結果存成 `eval/results-*.json`。
+- 改知識庫、提示詞或模型後都要重跑一次，確認沒有退步。
+
+## 資料來源（`sources/`）
+
+| 資料夾 | 內容 |
+|---|---|
+| `emails/` | 信義區公所兵役課承辦人回信 3 封（已去識別化：役男姓名、寄件人個資已移除） |
+| `email-attachments/` | 信件附件與《役男出境簡介》手冊原檔（不放進 repo；轉錄文字在 `text/`） |
+| `text/` | 附件轉文字；掃描檔（手冊 37 頁、僑居加簽、臺商條款、投審會函）為人工轉錄 |
+| `web/docms-*` | 臺北市政府兵役局網站 17 個役男相關分類（2026-12-08 抓取） |
+| `web/ocac-*` | 僑務委員會「役政用華僑身分證明書專區」：最新消息、申請須知、答客問 4 類、主管機關、僑民役男申請出境流程圖（2026-12-08 抓取） |
+| `web/imm-*` | 內政部移民署「赴國外(大陸地區)就學／僑民役男」申辦須知與常見問題 5 頁 |
+| `web/law-*` | 全國法規資料庫：歸化我國國籍者及歸國僑民服役辦法全文、國籍法第 12 條 |
+| `concepts.json`、`guides.json` | 觀念澄清卡與申辦導覽（只摘錄上列官方文字並附出處） |
+
+未收錄：內政部役政署網站（該站封鎖自動化抓取，見下方「待辦」）。
+
+## 本機開發
+
+```bash
+cd app
+npm install
+npm run build:kb
+npx wrangler dev -c wrangler.local.jsonc   # 不連 Workers AI，只測檢索、網頁、MCP
+```
+
+## 部署
+
+```bash
+cd app
+npx wrangler login
+npx wrangler secret put OPENAI_API_KEY   # 貼上 OpenAI 金鑰（只存在 Cloudflare，不進程式碼）
+npm run deploy
+```
+
+部署後：
+- 網站：`https://military-service-qa.<你的子網域>.workers.dev`
+- MCP：`https://military-service-qa.<你的子網域>.workers.dev/mcp`
+  （Claude Desktop／Claude Code 可用「新增自訂連接器」或 `claude mcp add --transport http military https://…/mcp`）
+
+## 待辦
+
+1. **定期更新**：把兵役局爬蟲改寫成 Cron Worker，每天抓「最新消息」並寫入 D1，取代打包的靜態 kb.json。
+2. **內政部役政署資料**：該站擋程式抓取，請改用政府開放資料平台（data.gov.tw）上的資料集，或向役政署申請授權；不要用偽裝瀏覽器的方式繞過。
