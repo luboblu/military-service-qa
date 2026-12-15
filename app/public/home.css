@@ -94,3 +94,30 @@ footer {justify-content:space-between}
   footer {align-items:start}
 }
 @media print { body:has(#summary[open]) .bar {display:none} }
+
+/* Keep the exit available while scrolling long self-check results. */
+.icHeader {
+  position: sticky;
+  top: -18px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -18px 0 0;
+  padding: 12px 0 6px;
+  background: var(--panel);
+}
+#idcheck .icHeader h2 {margin:0}
+#idcheck #icClose {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--accent);
+  border-radius: 10px;
+}
+#icClose [aria-hidden] {font-size:1.4rem; line-height:1}
+#idcheck #icClose:hover {background:var(--user)}

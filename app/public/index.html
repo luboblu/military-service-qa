@@ -69,7 +69,10 @@
   </div>
 </dialog>
 <dialog id="idcheck" aria-labelledby="icTitle">
-  <h2 id="icTitle" data-t="icTitle">身分自我檢查</h2>
+  <form method="dialog" class="icHeader">
+    <h2 id="icTitle" data-t="icTitle">身分自我檢查</h2>
+    <button type="submit" id="icClose"><span aria-hidden="true">×</span> <span data-t="icClose">關閉</span></button>
+  </form>
   <p class="hint" data-t="icHint"></p>
   <div id="icBody"></div>
 </dialog>
