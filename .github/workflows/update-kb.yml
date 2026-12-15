@@ -36,6 +36,11 @@ jobs:
       - name: Crawl official sites
         run: node scripts/crawl.mjs
 
+      - name: Refresh district duties
+        id: districts
+        continue-on-error: true
+        run: node scripts/districts.mjs
+
       - name: Check for changes
         id: diff
         run: |
@@ -76,3 +81,10 @@ jobs:
         run: |
           sleep 10
           curl -s -m 120 -o /dev/null -w "%{http_code}\n" "https://military-service-qa.military-service-qa.workers.dev/api/search?q=%E5%BD%B9%E7%94%B7%E5%87%BA%E5%A2%83"
+
+
+      - name: Report stale district data
+        if: steps.districts.outcome == 'failure'
+        run: |
+          echo "::error::區公所職掌表更新失敗，已保留上次資料，請檢查原站或 PDF。"
+          exit 1

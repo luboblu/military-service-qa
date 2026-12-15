@@ -1,4 +1,4 @@
-# 兵役問答小幫手（Cloudflare 免費方案）
+# 役知未來 MiliVerse（Cloudflare 免費方案）
 
 役男出境、出境就學、體檢、入營等兵役流程的 RAG 問答網站，並提供 MCP 端點給 Claude 等 AI 客戶端查詢。
 
@@ -6,6 +6,16 @@
 （管理頁：https://military-service-qa.military-service-qa.workers.dev/admin ，需管理密碼）
 
 > Demo 版本，回答由 AI 產生，僅供參考；觀念卡與導覽內容尚待兵役課審核。
+
+## 臺北市 12 區兵役課 MCP 查詢
+
+沿用同一個 `/mcp` 端點。資料來自各區公所的兵役課職掌表及[臺北市民政局名錄](https://ca.gov.taipei/News_Content.aspx?n=F7C41990071743BC&s=427BB544162F94D8&sms=865FB21C5D480703)。未收錄承辦人姓名。大同區採人工摘要，其餘各區擷取職掌表的業務與電話欄。
+
+- `get_contacts` 傳入 `{"keyword":"大安區"}` 取得總機、地址、分機和業務分工。可傳 `{"keyword":"大安區出境"}` 縮小範圍。
+- `search_military_service` 傳入 `{"district":"大安區","query":"出境","top_k":3}` 只檢索該區的分工。查一般申辦規定、信義區承辦回信時省略 district。
+- `get_document` 可依結果的 id 讀取該筆業務，`list_sources` 可查各區筆數、資料更新日期。職掌資料僅供 MCP 查詢，未加入網頁聊天向量索引。
+
+在 app 下執行 `node scripts/districts.mjs --dry` 核對資料，移除 --dry 寫入 sources/districts.json。每週工作流程會執行更新，若資料不完整則保留上次版本並回報錯誤。大同區 PDF 變動時需核對原表並更新摘要與 SHA-256。網站職掌資料不含各區全部申辦規定，也不代表各區承辦人已回覆個案。
 
 ## 架構
 

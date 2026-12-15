@@ -1,5 +1,28 @@
 // Minimal stateless MCP server over Streamable HTTP (JSON responses). Read-only tools over the knowledge base.
-import type { Index, Hit } from "./search";
+import { Index, type Hit } from "./search";
+import offices from "../../sources/districts.json";
+
+// Keep contact rows out of general procedural answers and embedding calls.
+const districts = offices.map(o => o.district);
+const dutyIndex = new Index(offices.flatMap(o => o.duties.map(([ext, duties]) => ({
+  id: "office-" + new URL(o.url).hostname.split(".")[0] + "-" + ext,
+  source: "臺北市" + o.district + "公所兵役課",
+  kind: "官方網站", title: "業務職掌與分機 " + ext, url: o.url, crawled: o.crawled,
+  text: "臺北市" + o.district + "公所兵役課 電話 " + o.phone + " 分機 " + ext + "｜" + duties
+}))));
+
+function districtFor(value: string) {
+  const name = value.trim().replace(/^[臺台]北市/, "").replace(/公所(兵役課)?$/, "").replace(/區$/, "");
+  return districts.find(d => d === name + "區");
+}
+
+function localDuties(district: string, query: string) {
+  const source = "臺北市" + district + "公所兵役課";
+  const topic = query.replace(/([臺台]北市|區公所|公所|兵役課|電話|分機|聯絡|承辦|地址)/g, "")
+    .replace(district, "").replace(district.slice(0, -1), "").trim();
+  if (!topic) return dutyIndex.chunks.filter(c => c.source === source).map(c => ({...c, score: 0}));
+  return dutyIndex.search(topic, dutyIndex.chunks.length).filter(c => c.source === source);
+}
 
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -12,6 +35,7 @@ const TOOLS = [
       type: "object",
       properties: {
         query: { type: "string", description: "問題或關鍵字，例如「國外就學返國再出境要帶什麼」" },
+        district: { type: "string", enum: districts, description: "只查指定區公所兵役課的業務分工與分機。一般申辦程序請省略此欄。" },
         top_k: { type: "integer", minimum: 1, maximum: 15, default: 6 },
         kind: { type: "string", enum: ["官方網站", "承辦人說明", "手冊與附件"], description: "只搜尋某類來源（可省略）" },
       },
@@ -57,7 +81,11 @@ async function callTool(index: Index, search: SearchFn, name: string, args: Reco
       const q = String(args.query || "").trim();
       if (!q) return { ...text("query 不可為空"), isError: true };
       const k = Math.min(15, Math.max(1, Number(args.top_k) || 6));
-      const hits = await search(q, k, typeof args.kind === "string" ? args.kind : undefined);
+      const district = districtFor(String(args.district ?? ""));
+      if (args.district !== undefined && !district) return { ...text("請指定臺北市行政區"), isError: true };
+      if (district && args.kind && args.kind !== "官方網站") return { ...text("區公所業務分工只支援官方網站"), isError: true };
+      const hits = district ? localDuties(district, q).slice(0, k)
+        : await search(q, k, typeof args.kind === "string" ? args.kind : undefined);
       return text({
         query: q,
         note: "資料可能有時效性，請以官方網站最新公告為準。",
@@ -65,12 +93,13 @@ async function callTool(index: Index, search: SearchFn, name: string, args: Reco
       });
     }
     case "get_document": {
-      const c = index.get(String(args.id || ""));
+      const id = String(args.id || "");
+      const c = index.get(id) ?? dutyIndex.get(id);
       return c ? text(c) : { ...text("找不到此 id"), isError: true };
     }
     case "list_sources": {
       const m = new Map<string, { kind: string; chunks: number; crawled: string }>();
-      for (const c of index.chunks) {
+      for (const c of [...index.chunks, ...dutyIndex.chunks]) {
         const e = m.get(c.source) || { kind: c.kind, chunks: 0, crawled: c.crawled };
         e.chunks++;
         m.set(c.source, e);
@@ -79,6 +108,14 @@ async function callTool(index: Index, search: SearchFn, name: string, args: Reco
     }
     case "get_contacts": {
       const kw = String(args.keyword || "").trim();
+      const district = districtFor(kw) || districts.find(d => kw.includes(d) || kw.startsWith(d.slice(0, -1)));
+      if (district && !/移民署|領務局|兵役局|僑委會/.test(kw)) {
+        const hits = localDuties(district, kw);
+        const office = offices.find(o => o.district === district)!;
+        const contact = {source: "臺北市" + district + "公所兵役課", title: "公所總機與地址", url: office.directory,
+          text: office.phone + "（請轉兵役課） " + office.address, crawled: office.crawled};
+        return text([contact, ...hits]);
+      }
       const hits = await search(`${kw} 電話 地址 聯絡 兵役課 諮詢`, 5);
       return text(hits.map((h) => ({ source: h.source, title: h.title, url: h.url, text: h.text })));
     }

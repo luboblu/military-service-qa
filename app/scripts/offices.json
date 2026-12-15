@@ -1,0 +1,62 @@
+[
+  {
+    "district": "松山區",
+    "phone": "02-8787-8787",
+    "url": "https://ssdo.gov.taipei/News_Content.aspx?n=F036E5F302AD10CD&sms=B20FFFC59FBF2720&s=D62E206D8E005CC4"
+  },
+  {
+    "district": "信義區",
+    "phone": "02-2723-9777",
+    "url": "https://xydo.gov.taipei/News_Content.aspx?n=941DBD0F037268B4&s=B9F62D4BE1F5A370"
+  },
+  {
+    "district": "大安區",
+    "phone": "02-2351-1711",
+    "url": "https://dado.gov.taipei/News_Content.aspx?n=9CC1E077CCD21A4C&sms=003F7E38F9344C1B&s=BD40AE1DA88A3F84"
+  },
+  {
+    "district": "中山區",
+    "phone": "02-2503-1369",
+    "url": "https://zsdo.gov.taipei/News_Content.aspx?n=B55EFC468B94D84B&sms=EE240C664D223AA3&s=0999FC45227FAFF1"
+  },
+  {
+    "district": "中正區",
+    "phone": "02-2341-6721",
+    "url": "https://zzdo.gov.taipei/News_Content.aspx?n=4B8B2E034E9B2D26&sms=4F08E1FFBBA66DEC&s=CAEFF633EB0622E6"
+  },
+  {
+    "district": "大同區",
+    "phone": "02-2597-5323",
+    "url": "https://dtdo.gov.taipei/cp.aspx?n=AB2BD301767AEB79"
+  },
+  {
+    "district": "萬華區",
+    "phone": "02-2306-4468",
+    "url": "https://whdo.gov.taipei/News_Content.aspx?n=6454B823ABF19A89&sms=2914607A4A1E60FB&s=5F41CD2F27BE5080"
+  },
+  {
+    "district": "文山區",
+    "phone": "02-2936-5522",
+    "url": "https://wsdo.gov.taipei/News_Content.aspx?n=3D39B646C428CF5D&sms=DFDEB1B11A5EB105&s=968FC905F80A7096"
+  },
+  {
+    "district": "南港區",
+    "phone": "02-2783-1343",
+    "url": "https://ngdo.gov.taipei/News_Content.aspx?n=1F069462926BEF96&sms=BEC8B15111A292D9&s=D34FEA253289159D"
+  },
+  {
+    "district": "內湖區",
+    "phone": "02-2792-5828",
+    "url": "https://nhdo.gov.taipei/News_Content.aspx?n=D4AE94B8B568DACB&sms=ACFC64E25A00300F&s=1B0D4A6855917B43"
+  },
+  {
+    "district": "士林區",
+    "phone": "02-2882-6200",
+    "url": "https://sldo.gov.taipei/News_Content.aspx?n=47B8BC684B4BF857&sms=B0DBE856F627CC53&s=633A33AE529B6B5D"
+  },
+  {
+    "district": "北投區",
+    "phone": "02-2891-2105",
+    "url": "https://btdo.gov.taipei/ct.asp?mp=124081&xItem=1228456&CtNode=4593"
+  }
+]
