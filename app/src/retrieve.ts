@@ -180,3 +180,57 @@ const PINNED_GUIDE: [RegExp, string][] = [
   [/身分：出境就學役男（國外）/, "出境就學：赴國外（含港澳）"],
   [/身分：出境就學役男（大陸地區）/, "出境就學：赴大陸地區"],
 ];
+
+// Only self-contained, single-topic requests made entirely of known terms
+// may bypass the analyzer. Unknown wording still gets full intent checks.
+const DIRECT_TOPICS: [RegExp, string, RegExp][] = [
+  [/短期(?:觀光)?出[境國](?:觀光)?|出國觀光/, "短期出境", /短期(?:觀光)?出[境國]|短期出國觀光/],
+  [/兵籍調查/, "兵籍調查", /兵籍調查/],
+  [/徵兵檢查|兵役體檢|役男體檢/, "徵兵檢查", /徵兵檢查|兵役體檢|役男體檢/],
+  [/替代役/, "替代役", /替代役/],
+  [/在學緩徵/, "緩徵與延期", /在學緩徵/],
+  [/入營|抽籤/, "抽籤與入營", /入營|抽籤/],
+];
+
+// Common standalone questions with reviewed search terms, never cached answers.
+const COMMON_QUERIES: [RegExp, string, string, RegExp][] = [
+  [/^(我在)?國外念大學，?放假回[台臺]灣要帶什麼才能再出境$/, "出境就學", "國外就學 返國 再出境 應備文件", /國外就學.*再出境/],
+  [/^在大陸念大學有什麼限制$/, "出境就學", "大陸地區就學 限制 大學", /出境大陸地區就學役男須知/],
+  [/^出國就學最高可以念到幾歲$/, "出境就學", "出境國外就學 就學最高年齡", /國外.*就學最高年齡/],
+  [/^返國期間想先做兵役體檢要怎麼預約$/, "徵兵檢查", "返國 提前接受徵兵檢查 體檢 預約", /返國期間.*徵兵檢查/],
+  [/^雙重國籍(要不要|需要)當兵嗎?$/, "僑民與雙重國籍", "雙重國籍 兵役義務 服役", /雙重國籍/],
+];
+
+export function directSearch(index: Index, question: string): (Retrieval & { category: string }) | null {
+  const start = Date.now();
+  if (question.length > 60) return null;
+  const common = COMMON_QUERIES.find(([re]) => re.test(question.replace(/^請問/, "").replace(/[?？]$/, "")));
+  if (common) {
+    const [, category, query, title] = common;
+    const hits = index.search(query, 25).filter(h => title.test(h.title)).slice(0, 5);
+    if (!hits.length) return null;
+    return { hits, category, queries: [question], reranked: false, timings: { search: Date.now() - start } };
+  }
+  const district = mentionedDistrict(question);
+  const contact = district && wantsContact(question);
+  const topic = DIRECT_TOPICS.find(([re]) => re.test(question));
+  if (!topic && !contact) return null;
+  const base = question.replace(/[臺台]北市/g, "").replace(district || "", "");
+  const rest = (topic ? base.replace(topic[0], "") : base.replace("出境", ""))
+    .replace(/請問|想問|請教|我|是|的|公所|兵役課|役男|國內|一般|出去|申請|申報|線上|網路|辦理|手續|流程|方式|準備|攜帶|證明|文件|資料|證件|怎麼|如何|哪些|什麼|哪裡|需要|可以|多久|幾天|幾個月|時間|期限|何時|要|帶|去|辦|嗎|呢|電話|分機|聯絡|地址|多少|[？?，,。\s]/g, "");
+  if (rest || (!contact && wantsContact(question))) return null;
+  let hits: Hit[];
+  if (contact) {
+    hits = officeSearch(question, 3, district).filter(h => h.id.startsWith("office-"));
+  } else if (topic) {
+    const relevant = (h: Hit) => topic[2].test(h.title) && (!/抽籤|入營/.test(base) || h.title.includes(base.includes("抽籤") ? "抽籤" : "入營")) && !/僑民|僑居|僑務委員會/.test(h.source + h.title);
+    const local = district ? officeSearch(question, 6, district).filter(relevant).slice(0, 2) : [];
+    if (district && !local.length) return null;
+    const general = index.search(base, 30).filter(h => relevant(h) &&
+      (!h.source.includes("區公所") || !!district && h.source.includes(district)));
+    hits = [...local, ...general].slice(0, 5);
+  } else return null;
+  if (!hits.length) return null;
+  return { hits, queries: [question], category: contact ? "聯絡資訊" : topic![1],
+    reranked: false, timings: { search: Date.now() - start } };
+}

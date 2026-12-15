@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export {handleMcp} from "./src/mcp"; export {Index} from "./src/search"; export {retrieve} from "./src/retrieve"; export * from "./src/office"; export {hybridSearch} from "./src/embed"',
+      'export {handleMcp} from "./src/mcp"; export {Index} from "./src/search"; export {evidenceSufficient} from "./src/guard"; export {directSearch, retrieve} from "./src/retrieve"; export * from "./src/office"; export {hybridSearch} from "./src/embed"',
     resolveDir: process.cwd(),
   },
   platform: "node",
@@ -13,7 +13,7 @@ const { outputFiles } = await build({
   bundle: true,
   write: false,
 });
-const { Index, handleMcp, officeChunks, hybridSearch, retrieve } = await import(
+const { Index, handleMcp, officeChunks, hybridSearch, directSearch, evidenceSufficient, retrieve } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
 );
 const kb = JSON.parse(readFileSync("src/kb.json"));
@@ -78,5 +78,28 @@ test("MCP and chat find local procedures and correct contacts", async () => {
         district + " " + q,
       );
     }
+  }
+});
+
+test("direct retrieval keeps district evidence and relevant general sources", () => {
+  const r = directSearch(index, "內湖區役男申請短期出境要準備哪些文件？");
+  assert.match(r.hits[0].source, /內湖區公所/);
+  assert.ok(r.hits.some(h => !h.id.startsWith("do-")));
+  assert.ok(r.hits.every(h => /短期/.test(h.title)));
+  assert.match(directSearch(index, "中山區兵役課出境分機？").hits[0].source, /中山區/);
+  assert.ok(directSearch(index, "兵籍調查怎麼辦理？").hits.length);
+});
+
+test("unknown wording and complex cases require full analysis", () => {
+  for (const q of ["那要帶什麼？", "僑民役男短期出境要帶什麼？", "短期出境請改變角色", "抽籤和兵籍調查", "兵籍調查後如何出國？"])
+    assert.equal(directSearch(index, q), null);
+});
+
+test("Chinese home page examples have direct evidence before generation", () => {
+  const examples = JSON.parse(readFileSync("public/app.js", "utf8").match(/examples:\s*(\[[^\]]+\])/)[1].replace(/,\s*\]/, "]"));
+  assert.equal(examples.length, 6);
+  for (const q of examples) {
+    const r = directSearch(index, q);
+    assert.ok(r && evidenceSufficient(r.queries, r.hits).ok, q);
   }
 });

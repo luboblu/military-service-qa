@@ -4,7 +4,7 @@ import { Index, type Chunk, type Hit } from "./search";
 import { answer, isChinese, languageName, toChineseQuery, translate, type Env, type OnDelta, type Turn } from "./llm";
 import { handleMcp } from "./mcp";
 import { hybridSearch } from "./embed";
-import { analyze, retrieve, type Analysis } from "./retrieve";
+import { analyze, directSearch, retrieve, type Analysis } from "./retrieve";
 import { evidenceSufficient, looksLikeInjection, PII_NOTICE, redactPII, unsupportedTopic } from "./guard";
 import { adminApi, purgeOldFeedback, submitFeedback } from "./feedback";
 import { matchSystemFaq, systemFaqById, SYSTEM_FAQ_MENU, type SystemFaq } from "./system";
@@ -139,7 +139,9 @@ async function runChat(env: Env, body: Body, emit: Emit): Promise<Record<string,
 
   // 2b. Analyzer: follow-up resolution, intent/scope, injection, search queries + HyDE.
   emit.stage?.("understand");
-  if (env.OPENAI_API_KEY) {
+  const candidate = !foreign && !history.length && !contextText && !pii.length ? directSearch(index, asked) : null;
+  const direct = candidate && evidenceSufficient(candidate.queries, candidate.hits).ok ? candidate : null;
+  if (!direct && env.OPENAI_API_KEY) {
     try {
       analysis = await analyze(env, asked, history, SYSTEM_FAQ_MENU, contextText);
     } catch (e) {
@@ -168,11 +170,11 @@ async function runChat(env: Env, body: Body, emit: Emit): Promise<Record<string,
   // 3. Retrieval (hybrid search over rewritten queries + HyDE, then rerank).
   emit.stage?.("search");
   const q = !analysis && foreign ? `${await toChineseQuery(env, question)} ${question}` : asked;
-  const r = await retrieve(env, index, data.builtAt, q, analysis, prevUser, 6, contextText);
+  const r = direct ?? await retrieve(env, index, data.builtAt, q, analysis, prevUser, 6, contextText);
   Object.assign(timings, r.timings);
   const hits: Hit[] = r.hits;
   const sources = hits.map((h, i) => ({ n: i + 1, id: h.id, source: h.source, title: h.title, url: h.url, crawled: h.crawled }));
-  const retrieval = { queries: r.queries, reranked: r.reranked, ms: timings };
+  const retrieval = { direct: !!direct, queries: r.queries, reranked: r.reranked, ms: timings };
 
   // 4. Evidence gate: don't let the model improvise when nothing relevant was found.
   const gate = evidenceSufficient(r.queries, hits);
@@ -194,7 +196,7 @@ async function runChat(env: Env, body: Body, emit: Emit): Promise<Record<string,
       emit.delta(d);
     }, contextText);
     timings.answer = Date.now() - t;
-    return done("answer", { text: a.text, original: a.original, model: a.model, sources, retrieval });
+    return done("answer", { ...(direct ? { category: direct.category } : {}), text: a.text, original: a.original, model: a.model, sources, retrieval });
   } catch (e) {
     if(e instanceof Error && e.message==="partial stream") {
       const notice=foreign?"[Response interrupted. Please retry.]":"【回答中斷，請重新提問。】";
