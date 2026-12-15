@@ -1,28 +1,7 @@
 // Minimal stateless MCP server over Streamable HTTP (JSON responses). Read-only tools over the knowledge base.
-import { Index, type Hit } from "./search";
+import type {Index, Hit} from "./search";
 import offices from "../../sources/districts.json";
-
-// Keep contact rows out of general procedural answers and embedding calls.
-const districts = offices.map(o => o.district);
-const dutyIndex = new Index(offices.flatMap(o => o.duties.map(([ext, duties]) => ({
-  id: "office-" + new URL(o.url).hostname.split(".")[0] + "-" + ext,
-  source: "臺北市" + o.district + "公所兵役課",
-  kind: "官方網站", title: "業務職掌與分機 " + ext, url: o.url, crawled: o.crawled,
-  text: "臺北市" + o.district + "公所兵役課 電話 " + o.phone + " 分機 " + ext + "｜" + duties
-}))));
-
-function districtFor(value: string) {
-  const name = value.trim().replace(/^[臺台]北市/, "").replace(/公所(兵役課)?$/, "").replace(/區$/, "");
-  return districts.find(d => d === name + "區");
-}
-
-function localDuties(district: string, query: string) {
-  const source = "臺北市" + district + "公所兵役課";
-  const topic = query.replace(/([臺台]北市|區公所|公所|兵役課|電話|分機|聯絡|承辦|地址)/g, "")
-    .replace(district, "").replace(district.slice(0, -1), "").trim();
-  if (!topic) return dutyIndex.chunks.filter(c => c.source === source).map(c => ({...c, score: 0}));
-  return dutyIndex.search(topic, dutyIndex.chunks.length).filter(c => c.source === source);
-}
+import { districts, districtFor, dutyIndex, localDuties, mainContacts, officeChunks, officeSearch } from "./office";
 
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -30,12 +9,12 @@ const TOOLS = [
   {
     name: "search_military_service",
     description:
-      "搜尋臺灣兵役知識庫（臺北市政府兵役局、內政部役政署、區公所兵役課承辦說明、役男出境手冊）。適用：役男出境、出境就學、緩徵、體檢、抽籤、入營、替代役、僑民役男等問題。回傳最相關的段落與出處網址。",
+      "搜尋臺灣兵役知識庫（臺北市政府兵役局、內政部役政署、臺北市12區公所兵役問答、公告、表單與業務職掌、役男出境手冊）。適用：役男出境、出境就學、緩徵、體檢、抽籤、入營、替代役、僑民役男等問題。回傳最相關的段落與出處網址。",
     inputSchema: {
       type: "object",
       properties: {
         query: { type: "string", description: "問題或關鍵字，例如「國外就學返國再出境要帶什麼」" },
-        district: { type: "string", enum: districts, description: "只查指定區公所兵役課的業務分工與分機。一般申辦程序請省略此欄。" },
+        district: { type: "string", enum: districts, description: "指定臺北市行政區，查詢該區兵役申辦、問答、公告、附件或分機。" },
         top_k: { type: "integer", minimum: 1, maximum: 15, default: 6 },
         kind: { type: "string", enum: ["官方網站", "承辦人說明", "手冊與附件"], description: "只搜尋某類來源（可省略）" },
       },
@@ -83,8 +62,8 @@ async function callTool(index: Index, search: SearchFn, name: string, args: Reco
       const k = Math.min(15, Math.max(1, Number(args.top_k) || 6));
       const district = districtFor(String(args.district ?? ""));
       if (args.district !== undefined && !district) return { ...text("請指定臺北市行政區"), isError: true };
-      if (district && args.kind && args.kind !== "官方網站") return { ...text("區公所業務分工只支援官方網站"), isError: true };
-      const hits = district ? localDuties(district, q).slice(0, k)
+      if (district && args.kind && args.kind !== "官方網站" && args.kind !== "手冊與附件") return { ...text("指定行政區支援官方網站和手冊與附件"), isError: true };
+      const hits = district ? officeSearch(q, k, district, typeof args.kind === "string" ? args.kind : undefined)
         : await search(q, k, typeof args.kind === "string" ? args.kind : undefined);
       return text({
         query: q,
@@ -94,14 +73,15 @@ async function callTool(index: Index, search: SearchFn, name: string, args: Reco
     }
     case "get_document": {
       const id = String(args.id || "");
-      const c = index.get(id) ?? dutyIndex.get(id);
+      const c = index.get(id) ?? dutyIndex.get(id) ?? mainContacts.find(c => c.id === id) ?? officeChunks.find(c => c.id === id);
       return c ? text(c) : { ...text("找不到此 id"), isError: true };
     }
     case "list_sources": {
       const m = new Map<string, { kind: string; chunks: number; crawled: string }>();
-      for (const c of [...index.chunks, ...dutyIndex.chunks]) {
+      for (const c of [...index.chunks, ...dutyIndex.chunks, ...mainContacts, ...officeChunks]) {
         const e = m.get(c.source) || { kind: c.kind, chunks: 0, crawled: c.crawled };
         e.chunks++;
+        if(c.crawled > e.crawled) e.crawled = c.crawled;
         m.set(c.source, e);
       }
       return text({ builtAt, sources: [...m].map(([source, v]) => ({ source, ...v })) });

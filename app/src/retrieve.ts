@@ -9,6 +9,7 @@ import type { Index, Hit } from "./search";
 import { complete, type Env, type Turn } from "./llm";
 import { hybridMulti } from "./embed";
 
+import { mentionedDistrict, officeSearch, wantsContact } from "./office";
 const CANDIDATES = 15;
 
 export interface Retrieval {
@@ -55,7 +56,7 @@ export async function analyze(env: Env, question: string, history: Turn[], syste
       {
         role: "system",
         content:
-          "你是臺北市信義區公所兵役課 AI 問答系統的前置分析器，只分析問題，不回答問題。服務範圍：臺灣兵役（役男出境、出境就學、僑民役男與雙重國籍、緩徵、徵兵檢查、抽籤、入營、替代役、兵役相關機關聯絡方式）。\n" +
+          "你是臺北市十二區兵役服務 AI 問答系統的前置分析器，只分析問題，不回答問題。服務範圍：臺灣兵役（役男出境、出境就學、僑民役男與雙重國籍、緩徵、徵兵檢查、抽籤、入營、替代役、兵役相關機關聯絡方式、各區公所分機與申辦文件，詢問區公所兵役服務時保留區名）。\n" +
           "請輸出 JSON：{\n" +
           '"standalone": 把目前問題結合前文改寫成不依賴前文的完整繁體中文問題（短句追問如「那大陸呢？」「我20歲」要補上前文主題；不得創造前文沒有的條件；外語問題翻成中文。例：前文「我在國外念大學，放假回台灣要帶什麼才能再出境？」＋目前「那大陸呢？」→「我在大陸地區念大學，放假回台灣要帶什麼才能再出境？」；不要把兩句直接相接。目前問題若只是「好」「要」「可以」「嗯」等簡短答應，代表答應前一則回答結尾的提問或提議，請改寫成那個具體問題；前文沒有可答應的內容時，intent 用 CHAT）,\n' +
           '"intent": "MILITARY"（兵役問題）| "SYSTEM"（詢問本系統本身：功能、資料來源、正確性、隱私、語言、使用方式、聯絡真人、更新、你是誰）| "CHAT"（打招呼、道謝等）| "OUT_OF_SCOPE"（與兵役無關）。資訊不足但可能與兵役有關時用 MILITARY，不要判成 OUT_OF_SCOPE；兵役申辦會接觸的機關（區公所兵役課、兵役局、內政部移民署及其服務站、僑務委員會、外交部領事事務局、駐外館處、海基會、戶政事務所）的地址、電話、辦理方式都算 MILITARY。只有確認與兵役及上述機關完全無關時才用 OUT_OF_SCOPE,\n' +
@@ -132,6 +133,10 @@ export async function retrieve(
   // Dense side: the standalone question and the HyDE draft carry the meaning; rewrites add little but cost CPU.
   const dense = [base, analysis?.hyde || queries[0] || ""];
   let cands = await hybridMulti(env, index, builtAt, keyword, dense, CANDIDATES);
+  const district=mentionedDistrict(question) || mentionedDistrict(base);
+  const local=officeSearch(district && mentionedDistrict(question) ? question : base,district?7:3,district);
+  if(district && district!=="信義區")cands=cands.filter(h=>!h.source.includes("信義區公所"));
+  cands=(district?[...local,...cands]:[...cands.slice(0,3),...local,...cands.slice(3)]).slice(0,CANDIDATES);
   timings.search = Date.now() - t;
   // 僑民役男 rules differ from the general ones and the 僑委會 pages are numerous: unless the question or the
   // chosen situation is about overseas Chinese / dual nationality, put those pages behind the general ones.
@@ -155,6 +160,10 @@ export async function retrieve(
       console.error("rerank_failed", String(e));
     }
     timings.rerank = Date.now() - t;
+  }
+  if(district && local.length){
+    const required=wantsContact(question+" "+base)?local.slice(0,2):hits.some(h=>h.id.startsWith("do-"))?[]:local.slice(0,1);
+    hits=[...required,...hits.filter(h=>!required.includes(h))].slice(0,k);
   }
   // FR-01: the reviewed guide for the identity the user picked is always part of the evidence, so a vague
   // question ("我要出國，需要辦什麼？") gets that identity's actual procedure rather than general pages.

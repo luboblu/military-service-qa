@@ -29,8 +29,8 @@
         "where does the information come from",
         "what sources"
       ],
-      "answer_zh": "回答只根據以下資料：臺北市政府兵役局網站（役男相關分類）、《役男出境簡介》手冊（114 年 6 月版）、信義區公所兵役課承辦人說明與附件（應備文件清單、申請書等）。每則回答下方會列出參考來源與連結，請以官方網站最新公告為準。",
-      "answer_en": "Answers are based only on: the Taipei City Department of Compulsory Military Service website, the conscript exit handbook (June 2025 edition), and guidance and attachments from the Xinyi District Office military service section. Each answer lists its sources and links; the latest official announcements prevail."
+      "answer_zh": "資料來自臺北市政府兵役局、臺北市 12 區公所的兵役公告、問答、附件與分機、信義區承辦說明、移民署、僑委會、全國法規資料庫及役男出境手冊。請依回答所附連結核對最新官方資料。",
+      "answer_en": "Sources include Taipei’s military service department and 12 district offices, Xinyi case officer guidance, the National Immigration Agency, the Overseas Community Affairs Council, the national laws database and the conscript exit handbook. Check the linked originals for updates."
     },
     {
       "id": "system-accuracy",
@@ -100,8 +100,8 @@
         "talk to a person",
         "human"
       ],
-      "answer_zh": "資料沒有涵蓋、或需要看個人狀況才能判斷時，請洽：\n- 戶籍地區公所兵役課（信義區公所：(02)2723-9777 轉兵役課，Email：bp-10416@gov.taipei）\n- 臺北市政府兵役局：(02)2365-4361\n- 出境申請：內政部移民署各縣市服務站\n- 僑民身分：僑務委員會\n也可以直接問我「○○的聯絡電話」。",
-      "answer_en": "When the materials don't cover your question or it depends on your personal situation, contact:\n- your district office's military service section (Xinyi District Office: +886-2-2723-9777, ask for the military service section, email: bp-10416@gov.taipei)\n- Taipei City Department of Compulsory Military Service (臺北市政府兵役局): +886-2-2365-4361\n- exit applications: National Immigration Agency (內政部移民署) service stations\n- overseas-Chinese status: Overseas Community Affairs Council (僑務委員會)\nYou can also ask me for a specific office's phone number."
+      "answer_zh": "資料沒有涵蓋、或需要看個人狀況才能判斷時，請洽：\n- 戶籍地區公所兵役課（可直接問我行政區與業務分機）\n- 臺北市政府兵役局：(02)2365-4361\n- 出境申請：內政部移民署各縣市服務站\n- 僑民身分：僑務委員會\n也可以直接問我「○○的聯絡電話」。",
+      "answer_en": "When the materials don't cover your question or it depends on your personal situation, contact:\n- your district office's military service section (ask me for your district and service extension)\n- Taipei City Department of Compulsory Military Service (臺北市政府兵役局): +886-2-2365-4361\n- exit applications: National Immigration Agency (內政部移民署) service stations\n- overseas-Chinese status: Overseas Community Affairs Council (僑務委員會)\nYou can also ask me for a specific office's phone number."
     },
     {
       "id": "system-updates",

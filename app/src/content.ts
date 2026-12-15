@@ -69,7 +69,7 @@ export function guideText(g: Guide): string {
   if (g.reminders.length) out.push(`**提醒事項**\n${g.reminders.map((r) => `- ${r}`).join("\n")}`);
   out.push(`**官方入口**\n${srcLines(g.links)}`);
   out.push(`**資料出處**\n${srcLines(g.sources)}`);
-  out.push("個案狀況或文件有疑義，請洽戶籍地區公所兵役課（信義區公所 02-2723-9777，Email：bp-10416@gov.taipei）。實際申辦請至上列官方入口或臨櫃辦理。");
+  out.push("個案狀況或文件有疑義，請洽戶籍地區公所兵役課。實際申辦請至上列官方入口或臨櫃辦理。");
   return out.join("\n\n");
 }
 

@@ -1,5 +1,6 @@
 // Hybrid retrieval: BM25 (exact terms) + OpenAI embeddings (meaning), merged by reciprocal rank fusion.
 // Chunk vectors are computed once per knowledge-base build and cached in KV (and in memory per isolate).
+import { mentionedDistrict, officeSearch } from "./office";
 import type { Index, Hit } from "./search";
 import type { Env } from "./llm";
 
@@ -59,7 +60,11 @@ async function chunkVectors(env: Env, index: Index, builtAt: string): Promise<Fl
 }
 
 export async function hybridSearch(env: Env, index: Index, builtAt: string, query: string, k = 6, kind?: string): Promise<Hit[]> {
-  return hybridMulti(env, index, builtAt, [query], [query], k, kind);
+  const district=mentionedDistrict(query);
+  const local=officeSearch(query,k,district,kind);
+  if(district && local.length)return local;
+  const general=await hybridMulti(env,index,builtAt,[query],[query],k,kind);
+  return [...general.slice(0,2),...local.slice(0,2),...general.slice(2)].slice(0,k);
 }
 
 /**

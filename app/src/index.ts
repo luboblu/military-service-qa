@@ -1,3 +1,4 @@
+import { mentionedDistrict, officeChunks, dutyIndex, mainContacts } from "./office";
 import kb from "./kb.json";
 import { Index, type Chunk, type Hit } from "./search";
 import { answer, isChinese, languageName, toChineseQuery, translate, type Env, type OnDelta, type Turn } from "./llm";
@@ -14,8 +15,8 @@ const data = kb as { builtAt: string; chunks: Chunk[] };
 const index = new Index(data.chunks);
 
 const MAX_Q = 500;
-// FR-08 / IR-04: referral contacts (phone and Email). Email: 信義區公所兵役課出境承辦信箱 (from the office's own handout).
-const OFFICE = "戶籍地區公所兵役課（信義區公所 (02)2723-9777 轉兵役課，Email：bp-10416@gov.taipei）或臺北市政府兵役局 (02)2365-4361";
+// Use a citywide referral when the local office is unknown.
+const OFFICE = "戶籍地區公所兵役課或臺北市政府兵役局 (02)2365-4361";
 
 const API_HEADERS = {
   "cache-control": "no-store",
@@ -123,7 +124,7 @@ async function runChat(env: Env, body: Body, emit: Emit): Promise<Record<string,
     return done("refusal", await reply(env, MSG.outOfScope(topic), question, foreign, emit));
   }
   const sysDirect = matchSystemFaq(question);
-  if (sysDirect) {
+  if (sysDirect && !mentionedDistrict(question)) {
     emit.meta({ type: "system", sources: [] });
     return done("system", { ...(await systemReply(env, sysDirect, question, foreign, emit)), faq: sysDirect.id });
   }
@@ -150,7 +151,7 @@ async function runChat(env: Env, body: Body, emit: Emit): Promise<Record<string,
     emit.meta({ type: "refusal", sources: [] });
     return done("refusal", await reply(env, MSG.injection, question, foreign, emit));
   }
-  if (analysis?.intent === "SYSTEM") {
+  if (analysis?.intent === "SYSTEM" && !mentionedDistrict(question)) {
     const f = systemFaqById(analysis.systemFaq) || systemFaqById("system-capabilities")!;
     emit.meta({ type: "system", sources: [] });
     return done("system", { ...(await systemReply(env, f, question, foreign, emit)), faq: f.id });
@@ -308,7 +309,7 @@ export default {
     }
     if (p === "/mcp") return handleMcp(req, index, data.builtAt, (q, k, kind) => hybridSearch(env, index, data.builtAt, q, k, kind));
     if (p === "/api/content" && req.method === "GET") return json(CONTENT_MENU, 200, { "cache-control": "public, max-age=60" });
-    if (p === "/api/health") return json({ ok: true, chunks: data.chunks.length, builtAt: data.builtAt });
+    if (p === "/api/health") return json({ ok: true, chunks: data.chunks.length + officeChunks.length + dutyIndex.chunks.length + mainContacts.length, builtAt: data.builtAt });
     if (p === "/api/search" && req.method === "GET") {
       const q = redactPII((url.searchParams.get("q") || "").slice(0, MAX_Q)).text;
       return json({ results: q ? (await hybridSearch(env, index, data.builtAt, q, 8)).map(({ text, ...h }) => ({ ...h, snippet: text.slice(0, 200) })) : [] });

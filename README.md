@@ -7,15 +7,16 @@
 
 > Demo 版本，回答由 AI 產生，僅供參考；觀念卡與導覽內容尚待兵役課審核。
 
-## 臺北市 12 區兵役課 MCP 查詢
+## 臺北市 12 區公所兵役資料
 
-沿用同一個 `/mcp` 端點。資料來自各區公所的兵役課職掌表及[臺北市民政局名錄](https://ca.gov.taipei/News_Content.aspx?n=F7C41990071743BC&s=427BB544162F94D8&sms=865FB21C5D480703)。未收錄承辦人姓名。大同區採人工摘要，其餘各區擷取職掌表的業務與電話欄。
+網頁問答、`/api/search` 與 `/mcp` 共用區公所資料。原有中央與市府知識庫維持混合搜尋，區公所資料另以 BM25 查詢，合併候選段落再交由問答模型重排。可直接問「內湖區役男短期出境要準備哪些文件？」或「中山區兵役課出境分機？」。
 
-- `get_contacts` 傳入 `{"keyword":"大安區"}` 取得總機、地址、分機和業務分工。可傳 `{"keyword":"大安區出境"}` 縮小範圍。
-- `search_military_service` 傳入 `{"district":"大安區","query":"出境","top_k":3}` 只檢索該區的分工。查一般申辦規定、信義區承辦回信時省略 district。
-- `get_document` 可依結果的 id 讀取該筆業務，`list_sources` 可查各區筆數、資料更新日期。職掌資料僅供 MCP 查詢，未加入網頁聊天向量索引。
-
-在 app 下執行 `node scripts/districts.mjs --dry` 核對資料，移除 --dry 寫入 sources/districts.json。每週工作流程會執行更新，若資料不完整則保留上次版本並回報錯誤。大同區 PDF 變動時需核對原表並更新摘要與 SHA-256。網站職掌資料不含各區全部申辦規定，也不代表各區承辦人已回覆個案。
+- `search_military_service` 傳入 `{"district":"內湖區","query":"短期出境","top_k":3}` 限定行政區。查附件可以加 `"kind":"手冊與附件"`。一般全市或中央問題可省略 district。
+- `get_contacts` 傳入 `{"keyword":"大安區出境"}` 查總機、地址及業務分機。`get_document` 依結果 id 讀取段落，`list_sources` 列出來源及段落數。
+- `sources/districts.json` 整理兵役課職掌及[民政局名錄](https://ca.gov.taipei/News_Content.aspx?n=F7C41990071743BC&s=427BB544162F94D8&sms=865FB21C5D480703)。大同區職掌 PDF 更新時需人工核對摘要與 SHA-256。
+- `sources/office-pages.json` 保存官網兵役專區、常見問答、申辦頁、公告、外部入口及附件。相同內文以 SHA-256 共用，保留各區各自的標題與網址。臺北新訊依發布機關歸區。歷史公告供按年查詢，非現行申辦依據。外部服務只記錄連結，沒有填表或讀取登入後資料。
+- 在 app 下執行 `node scripts/districts.mjs` 和 `node scripts/crawl-offices.mjs`，加 `--dry` 可只檢查。需要 Node 22、pdftotext 及 unzip。再執行 `npm run build:kb && npm run typecheck && npm test`。不完整的擷取會保留原快照。每週更新時沿用雜湊相同的 OCR 文字，新掃描件暫以連結收錄並在 Actions 提醒。人工核對後可將 UTF-8 辨識稿存成 `<檔案SHA256>.pdf.txt`，指定 `OFFICE_OCR` 目錄再執行。所有掃描轉錄均應核對原檔。
+- 僅涵蓋爬取時可公開讀取且能由網站導覽、專區、索引或已知列表找到的資料。無法保證涵蓋下架、未連結或只出現在圖像中的資訊。
 
 ## 架構
 
@@ -31,7 +32,7 @@ Cloudflare Worker（military-service-qa）
 - 檢索：混合搜尋。BM25（中文字元 bigram + 口語同義詞展開，當兵→入營、出國→出境…）抓精確用詞，
   OpenAI `text-embedding-3-small`（512 維）抓語意，兩者用 reciprocal rank fusion 合併。
   段落向量在知識庫重建後的第一次查詢時計算，存進 KV（`EMB`），之後直接讀取；沒有 OpenAI 金鑰時只用 BM25。
-  網頁、`/api/search` 與 MCP 的 `search_military_service`、`get_contacts` 都用同一套混合搜尋。
+  各區的職掌與公告另外查詢本地索引，保留官方來源。
 - 聊天（`/api/chat`）另外有三道工序（參考北大 AIA，程式在 `src/retrieve.ts`）：
   1. **查詢改寫 + HyDE**：一次 LLM 呼叫把問題（任何語言、口語）改寫成 2–3 句繁中公文用語，並寫一段假設答案；
   2. **混合搜尋**：每句改寫各跑 BM25 與 embedding，假設答案也跑 embedding，全部用 RRF 合併取前 15 段；

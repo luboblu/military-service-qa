@@ -18,7 +18,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: app
@@ -40,6 +40,14 @@ jobs:
         id: districts
         continue-on-error: true
         run: node scripts/districts.mjs
+
+      - name: Install document readers
+        run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils unzip
+
+      - name: Refresh district articles and attachments
+        id: offices
+        continue-on-error: true
+        run: node scripts/crawl-offices.mjs
 
       - name: Check for changes
         id: diff
@@ -84,7 +92,7 @@ jobs:
 
 
       - name: Report stale district data
-        if: steps.districts.outcome == 'failure'
+        if: steps.districts.outcome == 'failure' || steps.offices.outcome == 'failure'
         run: |
-          echo "::error::區公所職掌表更新失敗，已保留上次資料，請檢查原站或 PDF。"
+          echo "::error::區公所職掌或網頁資料更新失敗，已保留上次資料，請檢查原站或 PDF。"
           exit 1

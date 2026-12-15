@@ -148,8 +148,10 @@ for (const g of guides.guides) {
 }
 writeFileSync(join(here, "..", "src", "content.json"), JSON.stringify({ concepts: content.concepts, guides: guides.guides, reviewed: Boolean(content.reviewed && guides.reviewed) }));
 
+import { buildOffice } from "./build-office.mjs";
+const districtData = buildOffice(chunkText);
 const kb = chunks.map((c, i) => ({ id: `c${String(i).padStart(4, "0")}`, ...c }));
-writeFileSync(OUT, JSON.stringify({ builtAt: new Date().toISOString(), chunks: kb }));
+writeFileSync(OUT, JSON.stringify({ builtAt: new Date().toISOString(), chunks: kb, districtData }));
 const bySource = {};
 for (const c of kb) bySource[c.source] = (bySource[c.source] || 0) + 1;
 console.log(`kb.json: ${kb.length} chunks, ${(JSON.stringify(kb).length / 1024).toFixed(0)} KB`);
