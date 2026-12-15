@@ -1,4 +1,4 @@
-# 役知未來 MiliVerse Demo 腳本
+# 信義役點通 Demo 腳本
 
 網址：https://military-service-qa.military-service-qa.workers.dev
 管理頁：https://military-service-qa.military-service-qa.workers.dev/admin

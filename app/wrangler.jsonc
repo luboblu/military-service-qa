@@ -16,8 +16,8 @@
   "triggers": { "crons": ["0 19 * * *"] },
   "kv_namespaces": [{ "binding": "EMB", "id": "c18bef468f584e10898f48598cbaf779" }],
   "vars": {
-    "OPENAI_MODEL": "gpt-5-mini",
-    "OPENAI_FAST_MODEL": "gpt-4o-mini",
+    "OPENAI_MODEL": "gpt-6.1-terra",
+    "OPENAI_FAST_MODEL": "gpt-6-luna",
     "LLM_MODEL": "@cf/zai-org/glm-4.7-flash",
     "LLM_FALLBACK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   },

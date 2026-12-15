@@ -1,4 +1,4 @@
-# 役知未來 MiliVerse（Cloudflare 免費方案）
+# 信義役點通（Cloudflare 免費方案）
 
 役男出境、出境就學、體檢、入營等兵役流程的 RAG 問答網站，並提供 MCP 端點給 Claude 等 AI 客戶端查詢。
 
@@ -37,12 +37,14 @@ Cloudflare Worker（military-service-qa）
   1. **查詢改寫 + HyDE**：一次 LLM 呼叫把問題（任何語言、口語）改寫成 2–3 句繁中公文用語，並寫一段假設答案；
   2. **混合搜尋**：每句改寫各跑 BM25 與 embedding，假設答案也跑 embedding，全部用 RRF 合併取前 15 段；
   3. **LLM 重新排序**：從 15 段挑出最能回答問題的 6 段（特別區分第一次出境／再出境、國外／大陸、短期出境／出境就學）。
-  輔助步驟用 `OPENAI_FAST_MODEL`（預設 `gpt-4o-mini`，約 3–5 秒），回答用 `OPENAI_MODEL`。任一步失敗就略過，退回較簡單的做法。
+  輔助步驟用 `OPENAI_FAST_MODEL`（預設 `gpt-6-luna`），回答用 `OPENAI_MODEL`。任一步失敗就略過，退回較簡單的做法。
+  `retrieval.ms.firstDelta` 記錄從開始處理到第一段回答的毫秒數，`answer` 記錄生成階段完整耗時。串流模型首段等待每次最多 8 秒，Workers AI 每次最多等待 8.5 秒，串流生成階段啟動後 22 秒停止等待 Workers AI 備援。已開始輸出而中斷時會提示重試。
   回應裡的 `retrieval` 欄位列出改寫後的查詢、是否有重新排序、各步驟耗時，方便除錯。
 - 知識庫：`sources/` 經 `npm run build:kb` 切成段落，打包進 Worker（`src/kb.json`）。
-- LLM：主要用 OpenAI（`OPENAI_MODEL`，預設 `gpt-5-mini`；金鑰存在 Cloudflare secret `OPENAI_API_KEY`）。
+- LLM：主要用 OpenAI（`OPENAI_MODEL`，預設 `gpt-6.1-terra`；金鑰存在 Cloudflare secret `OPENAI_API_KEY`）。
   外語問題先用中文回答，再另外翻譯成提問的語言（同時回傳中文原文）；直接要求外語作答時，模型容易被中文資料拉回中文。
-  OpenAI 失敗或沒設金鑰時，改用 Workers AI `@cf/zai-org/glm-4.7-flash`，再不行用 `llama-3.3-70b`；全部失敗時列出原文段落並提供轉介窗口。
+  主模型在第一段文字前失敗，會改試不同的快速模型並保留串流。身分驗證或限流錯誤直接切換供應商。前置分析或重排逾時則略過該步驟。
+  OpenAI 不可用或沒設金鑰時，改用 Workers AI `@cf/zai-org/glm-4.7-flash`，再不行用 `llama-3.3-70b`；全部失敗時列出原文段落並提供轉介窗口。
 - 多語言：用什麼語言問就用什麼語言答（英文、越南文等）。外語問題會先由 LLM 轉成中文關鍵字再檢索，
   回答附中文機關／文件名稱，並註明「譯文由 AI 產生，以中文官方資料為準」（對應系統分析 FR-10、AC-10）。
   網頁介面提供中文／English／Tiếng Việt 切換，每則回答標示「由 AI 產生」及模型名稱（FR-16）。
@@ -54,7 +56,7 @@ Cloudflare Worker（military-service-qa）
 1. **個資遮蔽**（`src/guard.ts`，FR-11／NFR-02）：身分證、居留證、護照、手機、Email、長串數字先遮蔽再送出，並在回答前提醒使用者。
 2. **規則式防護**：明顯的 prompt injection（「忽略之前的指示」）與明顯無關主題（天氣、美食、股票、寫程式、政治）直接婉拒，不呼叫 AI。
 3. **SYSTEM FAQ**（`src/system_content.json`）：問系統本身（能問什麼、資料來源、正確性、隱私、語言、找真人、更新、你是誰）回固定的審核過答案，不由 AI 生成。
-4. **前置分析器**（`analyze()`，一次 gpt-4o-mini 呼叫，等同 AIA 的 resolver＋scope guardrail＋injection 檢查＋查詢改寫/HyDE 合併分類器）：
+4. **前置分析器**（`analyze()`，一次 gpt-6-luna 呼叫，等同 AIA 的 resolver＋scope guardrail＋injection 檢查＋查詢改寫/HyDE 合併分類器）：
    追問改寫成完整問題（「那大陸呢？」）、判斷意圖（兵役／SYSTEM／寒暄／範圍外）、偵測 injection、產生搜尋句與假設答案。
 5. **檢索**：混合搜尋 + LLM 重新排序（見上）。
 6. **證據門檻**（AIA `check_evidence_sufficiency`）：檢索段落與問題關鍵詞交集不足時不讓 AI 回答，改提供轉介窗口。

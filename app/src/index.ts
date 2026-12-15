@@ -33,7 +33,7 @@ const MSG = {
   injection: "抱歉，我只能依兵役課的官方資料回答兵役相關問題，無法變更系統規則或角色。請直接描述你想了解的兵役事項。",
   outOfScope: (topic: string) =>
     `抱歉，${topic ? `「${topic}」` : "這個問題"}不在本服務範圍內。我只能回答臺灣兵役相關問題，例如役男出境、出境就學、僑民役男、緩徵、體檢、抽籤與入營。`,
-  chat: "你好！我是役知未來 MiliVerse，可以回答役男出境、出境就學、僑民役男、緩徵、體檢、抽籤與入營等問題。請直接描述你的情況與想辦的事。",
+  chat: "你好！我是信義役點通，可以回答役男出境、出境就學、僑民役男、緩徵、體檢、抽籤與入營等問題。請直接描述你的情況與想辦的事。",
   noEvidence: `知識庫裡找不到足以回答這個問題的資料，為避免提供錯誤資訊，這題先不由 AI 回答。建議洽詢${OFFICE}。`,
   degraded: `AI 回答服務暫時無法使用。以下是最相關的原文段落；如需協助請洽${OFFICE}：`,
 };
@@ -185,12 +185,22 @@ async function runChat(env: Env, body: Body, emit: Emit): Promise<Record<string,
   emit.meta({ type: "answer", sources, retrieval });
   emit.stage?.("write");
   const standalone = analysis?.standalone && analysis.standalone !== question ? analysis.standalone : asked;
+  let partial = "";
   try {
     const t = Date.now();
-    const a = await answer(env, foreign ? question : standalone, history, hits, foreign, emit.delta, contextText);
+    const a = await answer(env, foreign ? question : standalone, history, hits, foreign, (d) => {
+      partial += d;
+      timings.firstDelta ??= Date.now() - t0;
+      emit.delta(d);
+    }, contextText);
     timings.answer = Date.now() - t;
     return done("answer", { text: a.text, original: a.original, model: a.model, sources, retrieval });
   } catch (e) {
+    if(e instanceof Error && e.message==="partial stream") {
+      const notice=foreign?"[Response interrupted. Please retry.]":"【回答中斷，請重新提問。】";
+      emit.delta("\n\n"+notice);
+      return done("degraded", { text: partial + "\n\n" + notice, sources, retrieval });
+    }
     console.error("llm_error", String(e));
     const text = `${MSG.degraded}\n\n` + hits.slice(0, 3).map((h, i) => `**[${i + 1}] ${h.title}**\n${h.text.slice(0, 400)}…`).join("\n\n");
     emit.delta(text);

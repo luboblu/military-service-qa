@@ -24,7 +24,7 @@ export interface Turn {
 
 type Msg = { role: string; content: string };
 
-const SYSTEM = `你是「役知未來 MiliVerse」，協助臺灣役男與家屬（含僑民役男、新住民家庭）查詢兵役相關流程（出境、出境就學、緩徵、體檢、抽籤、入營、替代役、僑民役男等）。
+const SYSTEM = `你是「信義役點通」，協助臺灣役男與家屬（含僑民役男、新住民家庭）查詢兵役相關流程（出境、出境就學、緩徵、體檢、抽籤、入營、替代役、僑民役男等）。
 
 規則：
 1. 只根據下方【參考資料】回答，不要使用資料以外的知識或自行推測法規。
@@ -67,58 +67,187 @@ export function isChinese(s: string): boolean {
   return cjk > 0 && cjk >= letters / 3;
 }
 
-async function openai(env: Env, messages: Msg[], maxTokens: number, effort: string, fast = false): Promise<{ text: string; model: string }> {
-  const base = (env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = (fast && env.OPENAI_FAST_MODEL) || env.OPENAI_MODEL || "gpt-5-mini";
-  const res = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` },
-    // Newer OpenAI models take max_completion_tokens and only the default temperature.
-    // Reasoning models (gpt-5*, o*) think by default; keep it light so answers come back quickly.
-    body: JSON.stringify({
-      model, messages, max_completion_tokens: maxTokens,
-      ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: effort } : {}),
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = (await res.json()) as { model?: string; choices: { message: { content: string | null } }[] };
-  const text = data.choices[0]?.message?.content || "";
-  if (!text.trim()) throw new Error("OpenAI returned empty answer");
-  return { text: clean(text), model: data.model || model };
-}
-
-async function workersAi(env: Env, messages: Msg[], maxTokens: number): Promise<{ text: string; model: string }> {
+async function workersAi(
+  env: Env,
+  messages: Msg[],
+  maxTokens: number,
+  deadline: number,
+): Promise<{ text: string; model: string }> {
   if (!env.AI) throw new Error("Workers AI not bound");
   const models = [env.LLM_MODEL, env.LLM_FALLBACK_MODEL].filter(Boolean) as string[];
   let lastErr: unknown = new Error("No Workers AI model configured");
   for (const model of models) {
     try {
-      const out = (await env.AI.run(model as keyof AiModels, { messages, max_tokens: maxTokens } as never)) as
+      const start = Date.now();
+      const remaining = Math.min(8500, deadline - start);
+      if (remaining <= 0) break;
+      const call = env.AI.run(model as keyof AiModels, { messages, max_tokens: maxTokens } as never);
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const limit = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Workers AI timeout")), remaining);
+      });
+      const out = (await Promise.race([call, limit]).finally(() => clearTimeout(timer))) as
         | { response?: string; choices?: { message: { content: string | null } }[] }
         | string;
-      const text = typeof out === "string" ? out : out.response ?? out.choices?.[0]?.message?.content ?? "";
-      if (text?.trim()) return { text: clean(text), model };
+      const text = typeof out === "string" ? out : (out.response ?? out.choices?.[0]?.message?.content ?? "");
+      if (text?.trim()) {
+        console.log("model_timing", model, Date.now() - start);
+        return { text: clean(text), model };
+      }
       lastErr = new Error(`${model} returned empty answer`);
     } catch (e) {
-      lastErr = e;
+      lastErr = new Error("Workers AI unavailable");
     }
     console.error("model_failed", model, String(lastErr));
   }
   throw lastErr;
 }
 
-/** OpenAI first (if a key is set), then Workers AI. */
-export async function complete(env: Env, messages: Msg[], maxTokens: number, effort = "low", fast = false): Promise<{ text: string; model: string }> {
+type Result = { text: string; model: string };
+export type OnDelta = (text: string) => void;
+
+// One attempt per distinct model. Stop retrying once the user has seen text.
+async function requestModel(
+  env: Env,
+  model: string,
+  messages: Msg[],
+  maxTokens: number,
+  effort: string,
+  fast: boolean,
+  onDelta?: OnDelta,
+): Promise<Result> {
+  const base = (env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
+  const abort = new AbortController();
+  let timer = setTimeout(() => abort.abort(), fast ? 5500 : onDelta ? 8000 : 18000);
+  const start = Date.now();
+  let actual = model,
+    text = "",
+    first = 0;
+  try {
+    const res = await fetch(base + "/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + env.OPENAI_API_KEY },
+      body: JSON.stringify({
+        model,
+        messages,
+        max_completion_tokens: maxTokens,
+        ...(/^gpt-6/.test(model)
+          ? { reasoning_effort: "none" }
+          : /^(gpt-5|o\d)/.test(model)
+            ? { reasoning_effort: effort }
+            : {}),
+        ...(onDelta ? { stream: true } : {}),
+      }),
+      signal: abort.signal,
+    });
+    if (!res.ok) {
+      const info = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+      const code = String(info?.error?.code || "unknown");
+      throw new Error("HTTP " + res.status + " " + (/^[a-z_0-9]{1,60}$/i.test(code) ? code : "unknown"));
+    }
+    if (!onDelta) {
+      const data = (await res.json()) as { model?: string; choices?: { message?: { content?: string } }[] };
+      actual = data.model || model;
+      text = data.choices?.[0]?.message?.content || "";
+    } else {
+      if (!res.body) throw new Error("missing stream");
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buf = "",
+        finished = false;
+      while (!finished) {
+        const { value, done } = await reader.read();
+        buf += done ? "\n" : value;
+        let nl;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line.startsWith("data:")) continue;
+          const raw = line.slice(5).trim();
+          if (raw === "[DONE]") {
+            finished = true;
+            break;
+          }
+          let frame;
+          try {
+            frame = JSON.parse(raw);
+          } catch {
+            throw new Error("invalid stream frame");
+          }
+          if (frame.error) throw new Error("stream error");
+          actual = frame.model || actual;
+          const delta = frame.choices?.[0]?.delta?.content;
+          if (typeof delta !== "string" || !delta || (!text && !delta.trim())) continue;
+          if (!text) {
+            first = Date.now() - start;
+            clearTimeout(timer);
+            timer = setTimeout(() => abort.abort(), 30000);
+          }
+          text += delta;
+          onDelta(delta);
+        }
+        if (done) break;
+      }
+      if (!finished) throw new Error("incomplete stream");
+    }
+    if (!text.trim()) throw new Error("empty response");
+    console.log("model_timing", actual, Date.now() - start, first);
+    return { text: clean(text), model: actual };
+  } finally {
+    clearTimeout(timer);
+    abort.abort();
+  }
+}
+
+async function runModels(
+  env: Env,
+  messages: Msg[],
+  maxTokens: number,
+  effort: string,
+  fast: boolean,
+  onDelta?: OnDelta,
+): Promise<Result> {
+  const deadline = Date.now() + (onDelta ? 22000 : 34000);
+  const main = env.OPENAI_MODEL || "gpt-6.1-terra";
+  const helper = env.OPENAI_FAST_MODEL || "gpt-6-luna";
   if (env.OPENAI_API_KEY) {
-    try {
-      return await openai(env, messages, maxTokens, effort, fast);
-    } catch (e) {
-      console.error("model_failed", "openai", String(e));
-      if (!env.AI) throw e;
+    for (const model of new Set(fast ? [helper] : [main, helper])) {
+      const start = Date.now();
+      let shown = false;
+      try {
+        return await requestModel(
+          env,
+          model,
+          messages,
+          maxTokens,
+          effort,
+          fast,
+          onDelta
+            ? (d) => {
+                shown = true;
+                onDelta(d);
+              }
+            : undefined,
+        );
+      } catch (e) {
+        const reason =
+          e instanceof Error && /^HTTP \d+ \w+$/.test(e.message) ? e.message : e instanceof Error ? e.name : "error";
+        console.error("model_failed", model, Date.now() - start, reason);
+        if (shown) throw new Error("partial stream");
+        if (fast) throw new Error("helper unavailable");
+        if (/^HTTP (401|429) /.test(reason)) break;
+      }
     }
   }
-  return workersAi(env, messages, maxTokens);
+  const result = await workersAi(env, messages, maxTokens, deadline);
+  onDelta?.(result.text);
+  return result;
+}
+
+export function complete(env: Env, messages: Msg[], maxTokens: number, effort = "low", fast = false) {
+  return runModels(env, messages, maxTokens, effort, fast);
+}
+export function completeStream(env: Env, messages: Msg[], maxTokens: number, onDelta?: OnDelta, effort = "low") {
+  return runModels(env, messages, maxTokens, effort, false, onDelta);
 }
 
 /** Turn a non-Chinese question into Traditional Chinese search keywords, since the knowledge base is Chinese. */
@@ -137,6 +266,7 @@ export async function toChineseQuery(env: Env, question: string): Promise<string
       ],
       800,
       "low",
+      true,
     );
     return text.split("\n")[0].slice(0, 200) || question;
   } catch {
@@ -144,77 +274,12 @@ export async function toChineseQuery(env: Env, question: string): Promise<string
   }
 }
 
-export type OnDelta = (text: string) => void;
-
-/** OpenAI streaming completion; falls back to a normal completion (sent as one delta) on any problem. */
-export async function completeStream(
-  env: Env, messages: Msg[], maxTokens: number, onDelta?: OnDelta, effort = "low",
-): Promise<{ text: string; model: string }> {
-  if (!onDelta || !env.OPENAI_API_KEY) {
-    const r = await complete(env, messages, maxTokens, effort);
-    onDelta?.(r.text);
-    return r;
-  }
-  const base = (env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = env.OPENAI_MODEL || "gpt-5-mini";
-  let text = "";
-  try {
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` },
-      body: JSON.stringify({
-        model, messages, max_completion_tokens: maxTokens, stream: true,
-        // Each stream frame otherwise carries a random padding field: more bytes to parse on a CPU-limited plan.
-        stream_options: { include_obfuscation: false },
-        ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: effort } : {}),
-      }),
-      signal: AbortSignal.timeout(90_000),
-    });
-    if (!res.ok || !res.body) throw new Error(`OpenAI stream ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-    let buf = "";
-    let actual = model;
-    let gotModel = false;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += value;
-      let nl: number;
-      while ((nl = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, nl).trim();
-        buf = buf.slice(nl + 1);
-        if (!line.startsWith("data:")) continue;
-        const data = line.slice(5).trim();
-        if (data === "[DONE]") continue;
-        try {
-          // Only the first frame needs a full parse (model name); later frames just carry delta text.
-          if (gotModel && !data.includes('"content":"')) continue;
-          const j = JSON.parse(data) as { model?: string; choices?: { delta?: { content?: string } }[] };
-          if (j.model) (actual = j.model), (gotModel = true);
-          const d = j.choices?.[0]?.delta?.content;
-          if (d) {
-            text += d;
-            onDelta(d);
-          }
-        } catch {
-          // ignore malformed frame
-        }
-      }
-    }
-    if (!text.trim()) throw new Error("empty stream");
-    return { text: clean(text), model: actual };
-  } catch (e) {
-    console.error("stream_failed", String(e));
-    if (text) throw e; // partial answer already shown; let the caller report the failure
-    const r = await complete(env, messages, maxTokens, effort);
-    onDelta(r.text);
-    return r;
-  }
-}
-
 /** Translate Chinese text into the language of `question` (used for answers and fixed messages). */
 export async function translate(
-  env: Env, text: string, question: string, onDelta?: OnDelta,
+  env: Env,
+  text: string,
+  question: string,
+  onDelta?: OnDelta,
 ): Promise<{ text: string; model: string }> {
   const lang = languageName(question);
   return completeStream(
@@ -237,15 +302,26 @@ export async function translate(
 }
 
 export async function answer(
-  env: Env, question: string, history: Turn[], hits: Hit[], foreign = false, onDelta?: OnDelta, context = "",
+  env: Env,
+  question: string,
+  history: Turn[],
+  hits: Hit[],
+  foreign = false,
+  onDelta?: OnDelta,
+  context = "",
 ): Promise<{ text: string; model: string; original?: string }> {
   const messages: Msg[] = [
     { role: "system", content: SYSTEM },
     ...history.slice(-6).map((t) => ({ role: t.role, content: t.content.slice(0, 2000) })),
     {
       role: "user",
-      content: `【參考資料】\n${buildContext(hits)}\n\n` + (context ? `【使用者情境】\n${context}\n\n` : "") + `【問題】\n${question}\n\n（參考資料共 ${hits.length} 筆，出處編號只能用 [1] 到 [${hits.length}]。）` +
-        (foreign ? "\n\n（使用者以外語提問，系統會另外翻譯：請照常用繁體中文回答，不要提到回答所用的語言，也不要加譯文聲明。）" : ""),
+      content:
+        `【參考資料】\n${buildContext(hits)}\n\n` +
+        (context ? `【使用者情境】\n${context}\n\n` : "") +
+        `【問題】\n${question}\n\n（參考資料共 ${hits.length} 筆，出處編號只能用 [1] 到 [${hits.length}]。）` +
+        (foreign
+          ? "\n\n（使用者以外語提問，系統會另外翻譯：請照常用繁體中文回答，不要提到回答所用的語言，也不要加譯文聲明。）"
+          : ""),
     },
   ];
   if (!foreign) return completeStream(env, messages, 4000, onDelta);
@@ -255,6 +331,7 @@ export async function answer(
     const tr = await translate(env, zh.text, question, onDelta);
     return { text: tr.text, model: tr.model, original: zh.text };
   } catch (e) {
+    if (e instanceof Error && e.message === "partial stream") throw e;
     console.error("translate_failed", String(e));
     onDelta?.(zh.text);
     return zh;
@@ -263,5 +340,8 @@ export async function answer(
 
 // Reasoning models (e.g. Qwen3) may emit <think> blocks; never show them.
 function clean(s: string): string {
-  return s.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/^[\s\S]*?<\/think>/, "").trim();
+  return s
+    .replace(/<think>[\s\S]*?<\/think>/g, "")
+    .replace(/^[\s\S]*?<\/think>/, "")
+    .trim();
 }

@@ -1,6 +1,6 @@
 const I18N = {
   zh: {
-    title: "役知未來 MiliVerse",
+    title: "信義役點通",
     subtitle: "役男出境、出境就學、緩徵、體檢、抽籤、入營常見問題",
     notice: "AI 回答僅供參考，個案請洽戶籍地區公所兵役課。請勿輸入身分證字號、護照號碼等個資。",
     welcome: "今天想了解什麼？", hello: "常見問題", tools: "申辦小工具", check: "身分自我檢查",
@@ -18,7 +18,7 @@ const I18N = {
     retrying: "連線不穩，重新查詢中…", busy: "目前使用人數較多，請稍後再按一次送出。", cut: "回答中途中斷，內容可能不完整，請再問一次",
     summary: "問答摘要", admin: "管理員", toMenu: "↑ 情況與選單", sumTitle: "本次問答摘要", sumHint: "摘要只在你的瀏覽器產生，伺服器不保存。關閉分頁或按「開新對話」後就會清除。",
     sumCopy: "複製", sumDownload: "下載", sumPrint: "列印", sumClose: "關閉", copied: "已複製", sumEmpty: "目前還沒有問答。",
-    sumHead: "役知未來 MiliVerse｜本次問答摘要", sumTime: "產生時間", sumCtx: "你的情況", sumQ: "問", sumA: "答", sumSrc: "來源",
+    sumHead: "信義役點通｜本次問答摘要", sumTime: "產生時間", sumCtx: "你的情況", sumQ: "問", sumA: "答", sumSrc: "來源",
     sumFoot: "本摘要由 AI 回答整理，僅供參考；正式確認請以電話或 Email 洽戶籍地區公所兵役課為準（信義區公所 02-2723-9777、bp-10416@gov.taipei）。",
     examples: [
       "我在國外念大學，放假回台灣要帶什麼才能再出境？",
@@ -30,7 +30,7 @@ const I18N = {
     ],
   },
   en: {
-    title: "MiliVerse",
+    title: "信義役點通",
     subtitle: "Common questions on leaving Taiwan, studying abroad, deferment, physical exams, draft lottery and enlistment",
     notice: "AI answers are for reference only. Confirm your case with your local district office. Do not enter personal details such as ID or passport numbers.",
     welcome: "How can I help?", hello: "Common questions", tools: "Service tools", check: "Check your status",
@@ -54,7 +54,7 @@ const I18N = {
     retrying: "Connection hiccup, trying again…", busy: "The service is busy right now. Please send your question again in a moment.", cut: "The answer was cut off and may be incomplete; please ask again",
     summary: "Summary", admin: "Admin", toMenu: "↑ Options", sumTitle: "Summary of this conversation", sumHint: "Made in your browser only; the server keeps nothing. It is cleared when you close the tab or start a new chat.",
     sumCopy: "Copy", sumDownload: "Download", sumPrint: "Print", sumClose: "Close", copied: "Copied", sumEmpty: "No questions yet.",
-    sumHead: "MiliVerse | Conversation summary", sumTime: "Created", sumCtx: "Your situation", sumQ: "Q", sumA: "A", sumSrc: "Sources",
+    sumHead: "信義役點通 | Conversation summary", sumTime: "Created", sumCtx: "Your situation", sumQ: "Q", sumA: "A", sumSrc: "Sources",
     sumFoot: "AI-generated, for reference only. Your district office's military affairs section (Xinyi: 02-2723-9777) has the final say.",
     examples: [
       "I study at a university abroad. What do I need to leave Taiwan again after a visit home?",
@@ -64,7 +64,7 @@ const I18N = {
     ],
   },
   vi: {
-    title: "MiliVerse",
+    title: "信義役點通",
     subtitle: "Câu hỏi thường gặp về xuất cảnh, du học, hoãn nhập ngũ, khám sức khỏe, bốc thăm và nhập ngũ tại Đài Loan",
     notice: "Câu trả lời của AI chỉ để tham khảo. Hãy xác nhận với văn phòng quận nơi đăng ký hộ khẩu. Không nhập số định danh hoặc hộ chiếu.",
     welcome: "Bạn muốn hỏi gì?", hello: "Câu hỏi thường gặp", tools: "Công cụ hỗ trợ", check: "Kiểm tra tư cách",
@@ -88,7 +88,7 @@ const I18N = {
     retrying: "Kết nối không ổn định, đang thử lại…", busy: "Hệ thống đang bận, vui lòng gửi lại câu hỏi sau ít phút.", cut: "Câu trả lời bị gián đoạn và có thể chưa đầy đủ, vui lòng hỏi lại",
     summary: "Tóm tắt", admin: "Quản trị", toMenu: "↑ Tùy chọn", sumTitle: "Tóm tắt cuộc hỏi đáp", sumHint: "Chỉ tạo trên trình duyệt của bạn, máy chủ không lưu. Sẽ bị xóa khi đóng thẻ hoặc bắt đầu cuộc trò chuyện mới.",
     sumCopy: "Sao chép", sumDownload: "Tải xuống", sumPrint: "In", sumClose: "Đóng", copied: "Đã sao chép", sumEmpty: "Chưa có câu hỏi nào.",
-    sumHead: "MiliVerse | Tóm tắt", sumTime: "Thời gian", sumCtx: "Tình huống", sumQ: "Hỏi", sumA: "Đáp", sumSrc: "Nguồn",
+    sumHead: "信義役點通 | Tóm tắt", sumTime: "Thời gian", sumCtx: "Tình huống", sumQ: "Hỏi", sumA: "Đáp", sumSrc: "Nguồn",
     sumFoot: "Do AI tạo ra, chỉ để tham khảo; câu trả lời của bộ phận nghĩa vụ quân sự văn phòng quận (Tín Nghĩa: 02-2723-9777) là căn cứ cuối cùng.",
     examples: [
       "Con tôi đang du học, khi về Đài Loan nghỉ hè cần giấy tờ gì để xuất cảnh lại?",
